@@ -71,7 +71,7 @@ final class FinanceReportController
     {
         [, , $months] = self::range();
         $uid = Finance::userId();
-        $accounts = Db::all('SELECT id, opening_balance, opening_date FROM fi_accounts WHERE user_id = ? AND is_archived = 0', [$uid]);
+        $accounts = Db::all('SELECT id, type, opening_balance, opening_date FROM fi_accounts WHERE user_id = ? AND is_archived = 0', [$uid]);
         $sums = [];
         foreach (Db::all(
             "SELECT t.account_id, DATE_FORMAT(t.date, '%Y-%m') AS m, SUM(t.amount) AS s
@@ -81,16 +81,43 @@ final class FinanceReportController
         ) as $r) {
             $sums[(int) $r['account_id']][$r['m']] = (int) $r['s'];
         }
+        // Una inversión con valorizaciones vale, a fin de mes, su última valorización de entonces más lo movido después de ella.
+        $valuations = [];
+        foreach (Db::all('SELECT v.account_id, v.date, v.value FROM fi_valuations v JOIN fi_accounts a ON a.id = v.account_id AND a.is_archived = 0 WHERE v.user_id = ? ORDER BY v.date', [$uid]) as $v) {
+            $valuations[(int) $v['account_id']][] = $v;
+        }
+        $moves = [];
+        if ($valuations) {
+            foreach (Db::all('SELECT account_id, date, amount FROM fi_transactions WHERE user_id = ? AND account_id IN (' . implode(',', array_keys($valuations)) . ')', [$uid]) as $t) {
+                $moves[(int) $t['account_id']][] = $t;
+            }
+        }
         $out = [];
         foreach ($months as $month) {
             $last = (new DateTimeImmutable("$month-01"))->modify('last day of this month')->format('Y-m-d');
             $total = 0;
             foreach ($accounts as $a) {
+                $id = (int) $a['id'];
                 if ($a['opening_date'] > $last) {
                     continue;
                 }
+                $known = null;
+                foreach ($valuations[$id] ?? [] as $v) {
+                    if ($a['type'] === 'investment' && $v['date'] <= $last) {
+                        $known = $v;
+                    }
+                }
+                if ($known !== null) {
+                    $total += (int) $known['value'];
+                    foreach ($moves[$id] ?? [] as $t) {
+                        if ($t['date'] > $known['date'] && $t['date'] <= $last) {
+                            $total += (int) $t['amount'];
+                        }
+                    }
+                    continue;
+                }
                 $total += (int) $a['opening_balance'];
-                foreach ($sums[(int) $a['id']] ?? [] as $m => $s) {
+                foreach ($sums[$id] ?? [] as $m => $s) {
                     if ($m <= $month) {
                         $total += $s;
                     }

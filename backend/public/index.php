@@ -4,7 +4,8 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 foreach (['Db', 'Http', 'Auth', 'Controllers/UserController', 'Controllers/ProjectController', 'Controllers/PhaseController', 'Controllers/TaskController',
     'Finance', 'Controllers/AccountController', 'Controllers/CategoryController', 'Controllers/TransactionController',
-    'Controllers/BudgetController', 'Controllers/RecurringController', 'Controllers/FinanceReportController'] as $f) {
+    'Controllers/BudgetController', 'Controllers/RecurringController', 'Controllers/FinanceReportController',
+    'Loan', 'Controllers/LoanController', 'Controllers/GoalController', 'Controllers/ValuationController'] as $f) {
     require_once "$root/src/$f.php";
 }
 Db::loadEnvFile("$root/.env");
@@ -57,6 +58,17 @@ $router->add('PUT', '/api/finance/accounts/{id}', fn ($p, $b) => AccountControll
 $router->add('DELETE', '/api/finance/accounts/{id}', fn ($p, $b) => AccountController::destroy($p));
 
 $router->add('GET', '/api/finance/accounts/{id}/card', fn ($p, $b) => AccountController::card($p));
+
+$router->add('GET', '/api/finance/accounts/{id}/schedule', fn ($p, $b) => LoanController::schedule($p));
+$router->add('POST', '/api/finance/accounts/{id}/payment', fn ($p, $b) => LoanController::pay($p, $b));
+$router->add('GET', '/api/finance/accounts/{id}/valuations', fn ($p, $b) => ValuationController::index($p));
+$router->add('PUT', '/api/finance/accounts/{id}/valuations', fn ($p, $b) => ValuationController::set($p, $b));
+$router->add('DELETE', '/api/finance/valuations/{id}', fn ($p, $b) => ValuationController::destroy($p));
+
+$router->add('GET', '/api/finance/goals', fn ($p, $b) => GoalController::index());
+$router->add('POST', '/api/finance/goals', fn ($p, $b) => GoalController::store($p, $b));
+$router->add('PUT', '/api/finance/goals/{id}', fn ($p, $b) => GoalController::update($p, $b));
+$router->add('DELETE', '/api/finance/goals/{id}', fn ($p, $b) => GoalController::destroy($p));
 
 $router->add('GET', '/api/finance/categories', fn ($p, $b) => CategoryController::index());
 $router->add('POST', '/api/finance/categories', fn ($p, $b) => CategoryController::store($p, $b));

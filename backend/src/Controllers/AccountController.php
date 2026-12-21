@@ -12,9 +12,16 @@ final class AccountController
         'investment' => ['rate_ea', 'maturity_date'],
     ];
 
-    /** El saldo es el inicial más todos los movimientos de la cuenta (las deudas son saldos negativos). */
-    private const SELECT = 'SELECT a.*, a.opening_balance + COALESCE((SELECT SUM(t.amount) FROM fi_transactions t WHERE t.account_id = a.id), 0) AS balance
-        FROM fi_accounts a';
+    /**
+     * El saldo es el inicial más todos los movimientos de la cuenta (las deudas son saldos negativos). En una inversión es lo aportado;
+     * su valor es la última valorización más lo movido después de ella (ver `present`).
+     */
+    private const SELECT = 'SELECT a.*, a.opening_balance + COALESCE((SELECT SUM(t.amount) FROM fi_transactions t WHERE t.account_id = a.id), 0) AS balance,
+        lv.date AS valued_on, lv.value AS valued_amount,
+        (SELECT COALESCE(SUM(t.amount), 0) FROM fi_transactions t WHERE t.account_id = a.id AND t.date > lv.date) AS moved_after_valuation
+        FROM fi_accounts a
+        LEFT JOIN fi_valuations lv ON lv.account_id = a.id AND a.type = \'investment\'
+            AND lv.date = (SELECT MAX(v.date) FROM fi_valuations v WHERE v.account_id = a.id)';
 
     public static function index(): array
     {
@@ -197,6 +204,11 @@ final class AccountController
         $row['balance'] = (int) $row['balance'];
         $row['is_archived'] = (int) $row['is_archived'];
         $row['rate_ea'] = $row['rate_ea'] === null ? null : (float) $row['rate_ea'];
+        // `value` es lo que la cuenta vale hoy: el saldo, o en una inversión valorizada la última valorización más lo movido desde entonces.
+        $valued = $row['valued_amount'] !== null;
+        $row['value'] = $valued ? (int) $row['valued_amount'] + (int) $row['moved_after_valuation'] : $row['balance'];
+        $row['gain'] = $valued ? $row['value'] - $row['balance'] : null;
+        unset($row['valued_amount'], $row['moved_after_valuation']);
         return $row;
     }
 }

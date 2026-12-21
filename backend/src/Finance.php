@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** Ayudantes comunes del módulo de finanzas: todo dato financiero pertenece a un único usuario. */
 final class Finance
 {
-    private const TABLES = ['fi_accounts', 'fi_categories', 'fi_transactions', 'fi_goals', 'fi_recurring'];
+    private const TABLES = ['fi_accounts', 'fi_categories', 'fi_transactions', 'fi_goals', 'fi_recurring', 'fi_valuations'];
 
     /** Categorías predeterminadas que se siembran la primera vez que un usuario entra a finanzas: [nombre, tipo, color]. */
     private const DEFAULT_CATEGORIES = [
@@ -45,6 +45,19 @@ final class Finance
             throw new HttpError(422, "El campo '$key' es inválido");
         }
         self::owned($table, $v, $notFound);
+        return $v;
+    }
+
+    /** El proyecto puede ser cualquiera: los proyectos son compartidos entre usuarios. */
+    public static function projectId(array $in): ?int
+    {
+        $v = $in['project_id'] ?? null;
+        if ($v === null || $v === '') {
+            return null;
+        }
+        if (!is_int($v) || !Db::one('SELECT id FROM projects WHERE id = ?', [$v])) {
+            throw new HttpError(422, "El campo 'project_id' es inválido");
+        }
         return $v;
     }
 

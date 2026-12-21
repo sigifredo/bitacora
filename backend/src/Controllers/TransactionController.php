@@ -193,7 +193,7 @@ final class TransactionController
         if ($accountId === null) {
             throw new HttpError(422, "El campo 'account_id' es obligatorio");
         }
-        $projectId = self::projectId($in);
+        $projectId = Finance::projectId($in);
         $data = [
             'type' => $type, 'account_id' => $accountId, 'to_account_id' => null, 'date' => $date, 'amount' => $amount,
             'category_id' => null, 'payee' => null, 'note' => Validate::string($in, 'note', false, 500),
@@ -211,19 +211,6 @@ final class TransactionController
         $data['payee'] = Validate::string($in, 'payee', false, 160);
         $data['goal_id'] = Finance::ownedId($in, 'goal_id', 'fi_goals', 'Meta no encontrada');
         return $data;
-    }
-
-    /** El proyecto puede ser cualquiera: los proyectos son compartidos entre usuarios. */
-    private static function projectId(array $in): ?int
-    {
-        $v = $in['project_id'] ?? null;
-        if ($v === null || $v === '') {
-            return null;
-        }
-        if (!is_int($v) || !Db::one('SELECT id FROM projects WHERE id = ?', [$v])) {
-            throw new HttpError(422, "El campo 'project_id' es inválido");
-        }
-        return $v;
     }
 
     private static function insertSingle(array $d): int
