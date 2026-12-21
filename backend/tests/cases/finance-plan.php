@@ -191,4 +191,24 @@ return [
         Suite::status(404, Suite::member()->get("/api/finance/accounts/{$card['id']}/card"), 'tarjeta ajena');
         Suite::status(422, $c->get("/api/finance/accounts/{$card['id']}/card?today=ayer"), 'fecha inválida');
     },
+    'próximos pagos: una sola petición trae la próxima cuota de cada préstamo y el estado de cada tarjeta' => function () {
+        $c = Suite::member();
+        $card = Suite::account($c, ['type' => 'credit_card', 'credit_limit' => 1000000, 'statement_day' => 10, 'payment_day' => 25]);
+        $archived = Suite::account($c, ['type' => 'credit_card', 'credit_limit' => 500000, 'statement_day' => 5, 'is_archived' => true]);
+        $loan = Suite::account($c, ['type' => 'loan', 'principal' => 12000000, 'rate_ea' => 12, 'term_months' => 12, 'start_date' => '2026-01-15', 'opening_balance' => -12000000]);
+        $bare = Suite::account($c, ['type' => 'loan', 'opening_balance' => -1000]);
+        Suite::account($c);
+        Suite::transaction($c, $card['id'], ['amount' => 200000, 'date' => '2026-02-05']);
+        $r = $c->get('/api/finance/upcoming?today=2026-02-20');
+        Suite::status(200, $r);
+        Suite::same([$card['id']], array_column($r['body']['cards'], 'account_id'), 'solo la tarjeta activa');
+        Suite::same([$loan['id']], array_column($r['body']['loans'], 'account_id'), 'solo el préstamo con tabla de cuotas');
+        $own = $c->get("/api/finance/accounts/{$card['id']}/card?today=2026-02-20")['body'];
+        Suite::same($own, array_diff_key($r['body']['cards'][0], ['account_id' => 1]), 'la tarjeta coincide con su endpoint');
+        $schedule = $c->get("/api/finance/accounts/{$loan['id']}/schedule")['body'];
+        Suite::same([$schedule['next'], 12], [$r['body']['loans'][0]['next'], $r['body']['loans'][0]['total']], 'el préstamo coincide con su tabla');
+        Suite::status(422, $c->get('/api/finance/upcoming?today=ayer'), 'fecha inválida');
+        Suite::same(['loans' => [], 'cards' => []], Suite::member()->get('/api/finance/upcoming')['body'], 'un usuario sin cuentas no ve las ajenas');
+        Suite::status(401, Suite::anonymous()->get('/api/finance/upcoming'), 'sin sesión');
+    },
 ];

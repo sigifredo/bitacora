@@ -9,7 +9,7 @@ final class LoanController
      */
     public static function schedule(array $p): array
     {
-        return self::build(self::loan((int) $p['id']));
+        return self::state(self::loan((int) $p['id']));
     }
 
     /**
@@ -35,7 +35,7 @@ final class LoanController
         Db::transaction(function () use ($loan, $from, $date, $note, $capital, $interest, $category) {
             // El bloqueo va primero: dos pagos simultáneos no pueden calcular la misma cuota.
             Finance::lockUser();
-            $state = self::build(self::loan($loan['id']));
+            $state = self::state(self::loan($loan['id']));
             $next = $state['next'] ?? throw new HttpError(422, 'El préstamo ya está pagado');
             $capital ??= $next['capital'];
             $interest ??= $next['interest'];
@@ -55,7 +55,7 @@ final class LoanController
                     'category_id' => $category['id'] ?? null, 'payee' => $loan['name']] + array_diff_key($base, ['category_id' => 1, 'payee' => 1]));
             }
         });
-        return self::build(self::loan($loan['id']));
+        return self::state(self::loan($loan['id']));
     }
 
     private static function loan(int $id): array
@@ -67,7 +67,8 @@ final class LoanController
         return $a;
     }
 
-    private static function build(array $a): array
+    /** Estado del préstamo `$a` (una fila de `find` o `index`): tabla de cuotas, deuda, cuotas pagadas y la próxima (`next`, null si ya está saldado). */
+    public static function state(array $a): array
     {
         if (!$a['principal'] || !$a['term_months'] || !$a['start_date']) {
             throw new HttpError(422, 'Indica el monto desembolsado, el plazo y la fecha de inicio del préstamo («Editar cuenta»)');

@@ -9,19 +9,7 @@ final class GoalController
      */
     public static function index(): array
     {
-        $today = self::today();
-        $values = array_column(AccountController::index(), 'value', 'id');
-        $tagged = array_column(Db::all(
-            'SELECT goal_id, -SUM(amount) AS saved FROM fi_transactions WHERE user_id = ? AND goal_id IS NOT NULL GROUP BY goal_id',
-            [Finance::userId()]
-        ), 'saved', 'goal_id');
-        $rows = Db::all(
-            'SELECT g.*, a.name AS account_name, p.name AS project_name FROM fi_goals g
-             LEFT JOIN fi_accounts a ON a.id = g.account_id LEFT JOIN projects p ON p.id = g.project_id
-             WHERE g.user_id = ? ORDER BY g.id',
-            [Finance::userId()]
-        );
-        return array_map(fn ($g) => self::present($g, $values, $tagged, $today), $rows);
+        return self::load(null);
     }
 
     public static function store(array $p, array $in): array
@@ -55,12 +43,36 @@ final class GoalController
 
     private static function find(int $id): array
     {
-        foreach (self::index() as $g) {
-            if ($g['id'] === $id) {
-                return $g;
+        return self::load($id)[0] ?? throw new HttpError(404, 'Meta no encontrada');
+    }
+
+    /** Las metas del usuario con su avance; con `$only`, solo esa (y solo se consulta su cuenta, no todas). */
+    private static function load(?int $only): array
+    {
+        $today = Finance::today();
+        $uid = Finance::userId();
+        $rows = Db::all(
+            'SELECT g.*, a.name AS account_name, p.name AS project_name FROM fi_goals g
+             LEFT JOIN fi_accounts a ON a.id = g.account_id LEFT JOIN projects p ON p.id = g.project_id
+             WHERE g.user_id = ?' . ($only === null ? '' : ' AND g.id = ?') . ' ORDER BY g.id',
+            $only === null ? [$uid] : [$uid, $only]
+        );
+        if ($only === null) {
+            $values = array_column(AccountController::index(), 'value', 'id');
+        } else {
+            $values = [];
+            foreach ($rows as $g) {
+                if ($g['account_id'] !== null) {
+                    $values[(int) $g['account_id']] = AccountController::find((int) $g['account_id'])['value'];
+                }
             }
         }
-        throw new HttpError(404, 'Meta no encontrada');
+        $tagged = array_column(Db::all(
+            'SELECT goal_id, -SUM(amount) AS saved FROM fi_transactions WHERE user_id = ? AND goal_id IS NOT NULL'
+            . ($only === null ? '' : ' AND goal_id = ?') . ' GROUP BY goal_id',
+            $only === null ? [$uid] : [$uid, $only]
+        ), 'saved', 'goal_id');
+        return array_map(fn ($g) => self::present($g, $values, $tagged, $today), $rows);
     }
 
     /** Columnas en el orden del INSERT (sin `user_id`). */
@@ -99,10 +111,5 @@ final class GoalController
             'color' => $g['color'], 'saved' => $saved, 'remaining' => $remaining,
             'percent' => min(100, intdiv($saved * 100, $target)), 'months_left' => $monthsLeft, 'monthly_needed' => $monthly,
         ];
-    }
-
-    private static function today(): DateTimeImmutable
-    {
-        return new DateTimeImmutable(Validate::date(['today' => Router::query('today')], 'today') ?? date('Y-m-d'));
     }
 }

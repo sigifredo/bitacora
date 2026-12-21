@@ -43,7 +43,7 @@ final class ValuationController
     {
         $items = Db::all('SELECT id, date, value FROM fi_valuations WHERE account_id = ? AND user_id = ? ORDER BY date DESC', [$a['id'], Finance::userId()]);
         $items = array_map(fn ($v) => ['id' => (int) $v['id'], 'date' => $v['date'], 'value' => (int) $v['value']], $items);
-        $today = new DateTimeImmutable(Validate::date(['today' => Router::query('today')], 'today') ?? date('Y-m-d'));
+        $today = Finance::today();
         $projection = null;
         if ($a['rate_ea'] !== null && $a['maturity_date'] !== null && $a['value'] > 0) {
             $days = (int) $today->diff(new DateTimeImmutable($a['maturity_date']))->format('%r%a');

@@ -110,7 +110,12 @@ final class AccountController
         if ($a['type'] !== 'credit_card') {
             throw new HttpError(422, 'La cuenta no es una tarjeta de crédito');
         }
-        $today = new DateTimeImmutable(Validate::date(['today' => Router::query('today')], 'today') ?? date('Y-m-d'));
+        return self::cardState($a, Finance::today());
+    }
+
+    /** Estado de la tarjeta de crédito `$a` (una fila de `find` o `index`) a la fecha `$today`; ver `card`. */
+    public static function cardState(array $a, DateTimeImmutable $today): array
+    {
         $used = max(0, -$a['balance']);
         $card = ['used' => $used, 'available' => $a['credit_limit'] === null ? null : $a['credit_limit'] - $used,
             'statement_date' => null, 'next_statement_date' => null, 'statement_balance' => null, 'payments_since' => null,

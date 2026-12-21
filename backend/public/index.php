@@ -53,6 +53,7 @@ $router->add('DELETE', '/api/finance/accounts/{id}', fn ($p, $b) => AccountContr
 
 $router->add('GET', '/api/finance/accounts/{id}/card', fn ($p, $b) => AccountController::card($p));
 
+$router->add('GET', '/api/finance/upcoming', fn ($p, $b) => UpcomingController::index());
 $router->add('GET', '/api/finance/accounts/{id}/schedule', fn ($p, $b) => LoanController::schedule($p));
 $router->add('POST', '/api/finance/accounts/{id}/payment', fn ($p, $b) => LoanController::pay($p, $b));
 $router->add('GET', '/api/finance/accounts/{id}/valuations', fn ($p, $b) => ValuationController::index($p));

@@ -21,6 +21,12 @@ final class Finance
         return (int) Auth::require()['id'];
     }
 
+    /** Fecha de referencia de la petición: `?today=YYYY-MM-DD` si el cliente manda la suya (hora local) o, si no, la de hoy en la zona del servidor. */
+    public static function today(): DateTimeImmutable
+    {
+        return new DateTimeImmutable(Validate::date(['today' => Router::query('today')], 'today') ?? date('Y-m-d'));
+    }
+
     /** Fila de `$table` con ese id que pertenece al usuario actual; 404 si no existe o es de otro (no se distingue). */
     public static function owned(string $table, int $id, string $notFound = 'No encontrado'): array
     {
