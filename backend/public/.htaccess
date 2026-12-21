@@ -21,4 +21,12 @@ Options -Indexes
     Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
     Header always set X-Robots-Tag "noindex, nofollow, noarchive"
     Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    # Los archivos de assets/ llevan el hash del contenido en el nombre: se cachean un año. «set» (no «always») para no fijar un 404.
+    <If "%{REQUEST_URI} =~ m#/assets/#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+    # index.html referencia esos nombres con hash: siempre se revalida para ver los de la versión nueva.
+    <FilesMatch "^index\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
 </IfModule>

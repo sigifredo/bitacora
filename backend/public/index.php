@@ -112,6 +112,7 @@ try {
             throw new HttpError(404, 'Ruta no encontrada');
         }
         header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-cache');
         readfile($index);
         return;
     }
