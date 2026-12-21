@@ -3,53 +3,24 @@
 Cambios relevantes del backend y el frontend (comparten versión). La app de Android tiene su propio registro en [`android/CHANGELOG.md`](android/CHANGELOG.md).
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); la versión vigente está en `backend/VERSION`.
 
-## [0.12.0] - 2026-12-21
-
-### Añadido
-
-- Tablero de inicio (`/`) con el patrimonio neto y su tendencia de 6 meses, ingresos y gastos de los últimos 6 meses, el presupuesto del mes (las 5 categorías más cerca de agotarse), próximos pagos y recurrentes por registrar, tarjetas de crédito con lo que falta por pagar, tareas vencidas o de los próximos 7 días y el progreso de los proyectos activos. Sin cuentas, invita a crear la primera.
-- Reportes (`/finanzas/reportes`) con un periodo de 3, 6, 12 o 24 meses que filtra todo: ingresos y gastos por mes, patrimonio neto al cierre de cada mes y gasto por categoría (con sus subcategorías desplegables). Cada gráfico tiene tooltip, navegación con teclado y vista de tabla.
-- En la ficha de un proyecto, una línea con lo que registraste en finanzas contra él y sus subproyectos, con enlace a esos movimientos (`/finanzas/movimientos?project_id=N`).
-- Rutas `GET /api/finance/reports/cashflow`, `/reports/categories`, `/reports/networth` y `/api/finance/projects/{id}/costs`.
-
-### Cambiado
-
-- Las tareas pendientes pasan de `/` a `/pendientes`; «Inicio» es ahora el tablero.
-- El sistema de diseño incorpora los colores de gráficos (`--chart-income`, `--chart-expense`, `--chart-net`) y las reglas de «Gráficos».
-
-### Notas de actualización
-
-- Sin cambios de esquema. La app de Android no cambia.
-
-## [0.11.0] - 2026-12-21
-
-### Añadido
-
-- Presupuesto mensual por categoría de gasto: límite por mes, lo gastado (neto de reembolsos y sin contar transferencias), lo disponible y una barra de avance; las categorías pueden acumular el sobrante o el exceso al mes siguiente (casilla en «Categorías»); «Copiar del mes anterior» rellena los límites que faltan. Cada categoría se presupuesta por separado: el gasto de una categoría padre no incluye el de sus subcategorías.
-- Recurrentes: gastos, ingresos y transferencias que se repiten cada semana, 2 semanas, mes o año. Al llegar la fecha aparecen como «por registrar» (con un contador en la barra lateral) y se registran, se ajustan en importe y fecha, o se omiten; no hay tareas programadas, así que nada se crea solo. Las mensuales y anuales conservan el día de referencia (el 31 pasa a 28 en febrero y vuelve a 31 en marzo).
-- Tarjetas de crédito: en la vista de la cuenta se muestran el cupo usado y disponible, el último corte con lo que se debía, los abonos desde entonces, lo que falta por pagar y los días para la fecha límite. Rutas nuevas bajo `/api/finance/budgets`, `/api/finance/recurring` y `/api/finance/accounts/{id}/card`.
-
-### Corregido
-
-- Las operaciones que modifican una fila tras una lectura previa fallaban con «Record has changed since last read» en MariaDB 11 si otra petición la cambiaba a la vez: ahora el bloqueo es lo primero que hace la transacción.
-
-### Notas de actualización
-
-- Cambio de esquema: `fi_recurring` gana la columna `anchor_day`. En una base de desarrollo que ya tenía las tablas `fi_*` sin datos, `ALTER TABLE fi_recurring ADD COLUMN anchor_day TINYINT UNSIGNED NOT NULL AFTER next_date;` basta; en una base nueva se importa `schema.sql` completo.
-- La app de Android no cambia.
-
 ## [0.10.0] - 2026-12-21
 
 ### Añadido
 
-- Módulo de finanzas personales, privado por usuario (nadie más lo ve, tampoco un administrador). Cuentas de efectivo, corrientes, de ahorros, tarjetas de crédito, préstamos, inversiones y otras, con saldo inicial y saldo calculado; categorías de gasto e ingreso con un nivel de subcategorías (se siembran unas predeterminadas la primera vez); movimientos de gasto, ingreso y transferencia entre cuentas (dos patas enlazadas que se crean, editan y borran juntas) con beneficiario, nota y proyecto opcional; filtros por cuenta, tipo, categoría, fechas y texto, con totales de ingresos y gastos sin contar transferencias.
+- Módulo de finanzas personales, privado por usuario (nadie más lo ve, tampoco un administrador). Cuentas de efectivo, corrientes, de ahorros, tarjetas de crédito, préstamos, inversiones y otras, con saldo inicial y saldo calculado; categorías de gasto e ingreso con un nivel de subcategorías (se siembran unas predeterminadas la primera vez); movimientos de gasto, ingreso y transferencia entre cuentas (dos patas enlazadas que se crean, editan y borran juntas) con beneficiario, nota y proyecto opcional; filtros por cuenta, tipo, categoría, fechas, proyecto y texto, con totales de ingresos y gastos sin contar transferencias.
 - API bajo `/api/finance/accounts`, `/api/finance/categories` y `/api/finance/transactions`. Los importes son enteros en centavos de peso (COP); un importe decimal o en texto se rechaza con 422. Una referencia a una cuenta o categoría de otro usuario responde 404.
-- Interfaz: sección «Finanzas» en la barra lateral con las cuentas y sus saldos, pantalla de resumen con patrimonio neto agrupado por tipo de cuenta, vista de cuenta con sus movimientos, vista de movimientos, gestión de categorías y formulario de movimiento rápido con «Guardar y añadir otro». Nuevo token de color `--pos` para las cifras de ingresos.
+- Presupuesto mensual por categoría de gasto: límite por mes, lo gastado (neto de reembolsos y sin contar transferencias), lo disponible y una barra de avance; las categorías pueden acumular el sobrante o el exceso al mes siguiente; «Copiar del mes anterior» rellena los límites que faltan. Cada categoría se presupuesta por separado: el gasto de una categoría padre no incluye el de sus subcategorías.
+- Recurrentes: gastos, ingresos y transferencias que se repiten cada semana, 2 semanas, mes o año. Al llegar la fecha aparecen como «por registrar» (con un contador en la barra lateral) y se registran, se ajustan en importe y fecha, o se omiten; no hay tareas programadas, así que nada se crea solo. Las mensuales y anuales conservan el día de referencia (el 31 pasa a 28 en febrero y vuelve a 31 en marzo).
+- Tarjetas de crédito: en la vista de la cuenta se muestran el cupo usado y disponible, el último corte con lo que se debía, los abonos desde entonces, lo que falta por pagar y los días para la fecha límite.
+- Tablero de inicio (`/`) con el patrimonio neto y su tendencia de 6 meses, ingresos y gastos de los últimos 6 meses, el presupuesto del mes, próximos pagos y recurrentes por registrar, tarjetas de crédito, tareas vencidas o de los próximos 7 días y el progreso de los proyectos activos. Las tareas pendientes pasan a `/pendientes`.
+- Reportes (`/finanzas/reportes`) con un periodo de 3, 6, 12 o 24 meses: ingresos y gastos por mes, patrimonio neto al cierre de cada mes y gasto por categoría. Cada gráfico tiene tooltip, navegación con teclado y vista de tabla.
+- En la ficha de un proyecto, una línea con lo que registraste en finanzas contra él y sus subproyectos, con enlace a esos movimientos.
+- Interfaz: sección «Finanzas» en la barra lateral con las cuentas y sus saldos, resumen con patrimonio neto agrupado por tipo de cuenta, vista de cuenta, vista de movimientos, categorías y formulario de movimiento rápido con «Guardar y añadir otro». Nuevos tokens de color `--pos` y de gráficos (`--chart-income`, `--chart-expense`, `--chart-net`); las reglas de gráficos están en el sistema de diseño.
 - Guía [`docs/iniciar-backend.md`](docs/iniciar-backend.md) para instalar y arrancar el backend en una máquina local.
 
 ### Notas de actualización
 
-- Cambio de esquema: ocho tablas nuevas con prefijo `fi_` (`fi_accounts`, `fi_categories`, `fi_goals`, `fi_recurring`, `fi_transactions`, `fi_budgets`, `fi_valuations`). Las tres últimas aún no tienen interfaz. En una base existente basta importar el bloque «Finanzas personales» al final de `schema.sql` (no toca las tablas anteriores); en una base vacía se importa el archivo completo.
+- Cambio de esquema: siete tablas nuevas con prefijo `fi_` (`fi_accounts`, `fi_categories`, `fi_goals`, `fi_recurring`, `fi_transactions`, `fi_budgets`, `fi_valuations`). En una base existente basta importar el bloque «Finanzas personales» al final de `schema.sql` (no toca las tablas anteriores); en una base vacía se importa el archivo completo.
 - La app de Android no cambia: las rutas existentes siguen igual.
 
 ## [0.9.0] - 2026-11-07
