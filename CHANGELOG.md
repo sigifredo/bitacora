@@ -3,6 +3,20 @@
 Cambios relevantes del backend y el frontend (comparten versión). La app de Android tiene su propio registro en [`android/CHANGELOG.md`](android/CHANGELOG.md).
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); la versión vigente está en `backend/VERSION`.
 
+## [0.10.0] - 2026-12-21
+
+### Añadido
+
+- Módulo de finanzas personales, privado por usuario (nadie más lo ve, tampoco un administrador). Cuentas de efectivo, corrientes, de ahorros, tarjetas de crédito, préstamos, inversiones y otras, con saldo inicial y saldo calculado; categorías de gasto e ingreso con un nivel de subcategorías (se siembran unas predeterminadas la primera vez); movimientos de gasto, ingreso y transferencia entre cuentas (dos patas enlazadas que se crean, editan y borran juntas) con beneficiario, nota y proyecto opcional; filtros por cuenta, tipo, categoría, fechas y texto, con totales de ingresos y gastos sin contar transferencias.
+- API bajo `/api/finance/accounts`, `/api/finance/categories` y `/api/finance/transactions`. Los importes son enteros en centavos de peso (COP); un importe decimal o en texto se rechaza con 422. Una referencia a una cuenta o categoría de otro usuario responde 404.
+- Interfaz: sección «Finanzas» en la barra lateral con las cuentas y sus saldos, pantalla de resumen con patrimonio neto agrupado por tipo de cuenta, vista de cuenta con sus movimientos, vista de movimientos, gestión de categorías y formulario de movimiento rápido con «Guardar y añadir otro». Nuevo token de color `--pos` para las cifras de ingresos.
+- Guía [`docs/iniciar-backend.md`](docs/iniciar-backend.md) para instalar y arrancar el backend en una máquina local.
+
+### Notas de actualización
+
+- Cambio de esquema: ocho tablas nuevas con prefijo `fi_` (`fi_accounts`, `fi_categories`, `fi_goals`, `fi_recurring`, `fi_transactions`, `fi_budgets`, `fi_valuations`). Las tres últimas aún no tienen interfaz. En una base existente basta importar el bloque «Finanzas personales» al final de `schema.sql` (no toca las tablas anteriores); en una base vacía se importa el archivo completo.
+- La app de Android no cambia: las rutas existentes siguen igual.
+
 ## [0.9.0] - 2026-11-07
 
 ### Cambiado
