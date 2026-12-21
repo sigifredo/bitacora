@@ -3,6 +3,23 @@
 Cambios relevantes del backend y el frontend (comparten versión). La app de Android tiene su propio registro en [`android/CHANGELOG.md`](android/CHANGELOG.md).
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); la versión vigente está en `backend/VERSION`.
 
+## [0.11.0] - 2026-12-21
+
+### Añadido
+
+- Presupuesto mensual por categoría de gasto: límite por mes, lo gastado (neto de reembolsos y sin contar transferencias), lo disponible y una barra de avance; las categorías pueden acumular el sobrante o el exceso al mes siguiente (casilla en «Categorías»); «Copiar del mes anterior» rellena los límites que faltan. Cada categoría se presupuesta por separado: el gasto de una categoría padre no incluye el de sus subcategorías.
+- Recurrentes: gastos, ingresos y transferencias que se repiten cada semana, 2 semanas, mes o año. Al llegar la fecha aparecen como «por registrar» (con un contador en la barra lateral) y se registran, se ajustan en importe y fecha, o se omiten; no hay tareas programadas, así que nada se crea solo. Las mensuales y anuales conservan el día de referencia (el 31 pasa a 28 en febrero y vuelve a 31 en marzo).
+- Tarjetas de crédito: en la vista de la cuenta se muestran el cupo usado y disponible, el último corte con lo que se debía, los abonos desde entonces, lo que falta por pagar y los días para la fecha límite. Rutas nuevas bajo `/api/finance/budgets`, `/api/finance/recurring` y `/api/finance/accounts/{id}/card`.
+
+### Corregido
+
+- Las operaciones que modifican una fila tras una lectura previa fallaban con «Record has changed since last read» en MariaDB 11 si otra petición la cambiaba a la vez: ahora el bloqueo es lo primero que hace la transacción.
+
+### Notas de actualización
+
+- Cambio de esquema: `fi_recurring` gana la columna `anchor_day`. En una base de desarrollo que ya tenía las tablas `fi_*` sin datos, `ALTER TABLE fi_recurring ADD COLUMN anchor_day TINYINT UNSIGNED NOT NULL AFTER next_date;` basta; en una base nueva se importa `schema.sql` completo.
+- La app de Android no cambia.
+
 ## [0.10.0] - 2026-12-21
 
 ### Añadido
