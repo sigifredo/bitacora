@@ -19,6 +19,11 @@
                     {{ project.total_done_count }}/{{ project.total_task_count }} tareas ({{ pct }} %)
                     <span v-if="children.length">· propias {{ project.done_count }}/{{ project.task_count }}</span>
                 </p>
+                <p v-if="costs && costs.count" class="muted">
+                    Finanzas: <router-link :to="`/finanzas/movimientos?project_id=${project.id}`">{{ costs.count }} {{ costs.count === 1 ? 'movimiento' : 'movimientos' }}</router-link>
+                    · gastos {{ formatMoney(costs.expense) }}<template v-if="costs.income"> · ingresos {{ formatMoney(costs.income) }}</template>
+                    <template v-if="children.length"> (con subproyectos)</template>
+                </p>
             </div>
             <div class="actions">
                 <button @click="creatingChild = true">+ Subproyecto</button>
@@ -57,6 +62,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api.js';
+import { formatMoney } from '../money.js';
 import { STATUS, store } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
 import BoardView from '../components/BoardView.vue';
@@ -72,6 +78,7 @@ const router = useRouter();
 const phases = ref([]);
 const tasks = ref([]);
 const loaded = ref(false);
+const costs = ref(null); // lo que el usuario ha registrado en finanzas contra este proyecto (y sus subproyectos)
 const includeChildren = ref(false);
 const taskModal = ref(null); // { task?, phaseId? }
 const editing = ref(false);
@@ -205,6 +212,8 @@ const childCreated = p =>
 
 watch([includeChildren, view], () => guard(loadTasks));
 onMounted(load);
+// No es esencial para la vista: si falla, simplemente no se muestra la línea de finanzas.
+onMounted(() => api.projectCosts(pid.value).then(r => (costs.value = r)).catch(() => {}));
 </script>
 
 <style scoped lang="scss">

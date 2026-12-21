@@ -23,6 +23,11 @@
     --pos: #2f6b3a; // ingresos y saldos a favor; solo para cifras de dinero
     --on-danger: #ffffff;
 
+    // Gráficos: la identidad la da la entidad, no el orden (ver docs/sistema-de-diseno.md)
+    --chart-income: #257de0;
+    --chart-expense: #f47230;
+    --chart-net: #6a4ce2;
+
     // Capas
     --overlay: rgb(27 26 23 / 0.45);
     --shadow-pop: 0 12px 32px rgb(27 26 23 / 0.18);
@@ -64,6 +69,9 @@
         --danger: #ff9a85;
         --pos: #86d39a;
         --on-danger: #1b0a0e;
+        --chart-income: #338ced;
+        --chart-expense: #e76624;
+        --chart-net: #9887ef;
         --overlay: rgb(0 0 0 / 0.55);
         --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
     }

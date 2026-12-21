@@ -50,7 +50,7 @@
                     <small v-if="r.rollover" class="muted" :title="'Acumula el sobrante al mes siguiente'"> ↻ {{ r.carry ? `arrastre ${formatMoney(r.carry)}` : 'acumula' }}</small>
                 </td>
                 <td class="limit">
-                    <MoneyInput v-model="limits[r.category_id]" :aria-label="`Límite de ${r.name}`" @change="save(r, $event)" />
+                    <MoneyInput v-model="limits[r.category_id]" placeholder="Sin límite" :aria-label="`Límite de ${r.name}`" @change="save(r, $event)" />
                 </td>
                 <td class="amount">{{ formatMoney(r.spent) }}</td>
                 <td class="amount" :class="{ neg: r.available !== null && r.available < 0, pos: r.available !== null && r.available > 0 }">{{ r.available === null ? '—' : formatMoney(r.available) }}</td>
@@ -140,7 +140,10 @@ const copyPrevious = () =>
     .month-label {
         min-width: 150px;
         text-align: center;
-        text-transform: capitalize;
+
+        &::first-letter {
+            text-transform: uppercase;
+        }
     }
 }
 

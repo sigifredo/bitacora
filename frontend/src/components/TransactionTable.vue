@@ -49,7 +49,7 @@
         </tbody>
     </table>
     <p class="summary muted">
-        {{ total }} movimientos · ingresos <span class="amount pos">{{ formatMoney(sums.income) }}</span> · gastos <span class="amount">{{ formatMoney(sums.expense) }}</span> (sin contar transferencias)
+        {{ total }} movimientos · ingresos <span class="amount pos">{{ formatMoney(sums.income) }}</span> · gastos <span class="amount">{{ formatMoney(Math.abs(sums.expense)) }}</span> (sin contar transferencias)
     </p>
     <p v-if="items.length < total"><button :disabled="loading" @click="load(true)">Cargar más</button></p>
 
@@ -64,7 +64,7 @@ import { formatMoney } from '../money.js';
 import { TX_TYPE, finance } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
 
-const props = defineProps({ accountId: { type: Number, default: null } });
+const props = defineProps({ accountId: { type: Number, default: null }, projectId: { type: Number, default: null } });
 const PAGE = 100;
 
 const filters = reactive({ q: '', account_id: '', type: '', category_id: '', from: '', to: '' });
@@ -83,7 +83,7 @@ function load(more = false) {
     const mine = ++seq;
     loading.value = true;
     return guard(async () => {
-        const r = await api.transactions({ ...filters, account_id: props.accountId ?? filters.account_id, limit: PAGE, offset: more ? items.value.length : 0 });
+        const r = await api.transactions({ ...filters, account_id: props.accountId ?? filters.account_id, project_id: props.projectId, limit: PAGE, offset: more ? items.value.length : 0 });
         if (mine !== seq) return;
         items.value = more ? [...items.value, ...r.items] : r.items;
         total.value = r.total;
@@ -102,7 +102,7 @@ watch(
         timer = setTimeout(() => load(), now.q !== before.q ? 250 : 0); // la búsqueda espera a que se deje de teclear
     }
 );
-watch(() => [props.accountId, finance.version], () => load());
+watch(() => [props.accountId, props.projectId, finance.version], () => load());
 onBeforeUnmount(() => clearTimeout(timer));
 load();
 </script>

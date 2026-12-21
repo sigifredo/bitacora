@@ -10,7 +10,8 @@
                 <BrandMark :size="28" />
                 Bitácora <small class="version">v{{ version }}</small></router-link
             >
-            <router-link to="/" exact-active-class="active" class="nav-pending">Tareas pendientes</router-link>
+            <router-link to="/" exact-active-class="active" class="nav-link">Inicio</router-link>
+            <router-link to="/pendientes" exact-active-class="active" class="nav-pending">Tareas pendientes</router-link>
             <div class="sidebar-head">
                 <span>Finanzas</span>
                 <button class="icon" aria-label="Nuevo movimiento" title="Nuevo movimiento" :disabled="!finance.activeAccounts.length" @click="((finance.compose()), (menuOpen = false))">+</button>
@@ -18,6 +19,7 @@
             <router-link to="/finanzas" exact-active-class="active" class="nav-link">Resumen</router-link>
             <router-link to="/finanzas/movimientos" active-class="active" class="nav-link">Movimientos</router-link>
             <router-link to="/finanzas/presupuesto" active-class="active" class="nav-link">Presupuesto</router-link>
+            <router-link to="/finanzas/reportes" active-class="active" class="nav-link">Reportes</router-link>
             <router-link to="/finanzas/recurrentes" active-class="active" class="nav-link">
                 Recurrentes <span v-if="finance.dueRecurring.length" class="due-count" :title="`${finance.dueRecurring.length} por registrar`">{{ finance.dueRecurring.length }}</span>
             </router-link>

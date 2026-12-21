@@ -4,12 +4,14 @@ import './styles/main.scss';
 import { createApp, watch } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
+import DashboardView from './views/DashboardView.vue';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
 import ProjectView from './views/ProjectView.vue';
 import UsersView from './views/UsersView.vue';
 import AccountView from './views/finance/AccountView.vue';
 import BudgetView from './views/finance/BudgetView.vue';
+import ReportsView from './views/finance/ReportsView.vue';
 import RecurringView from './views/finance/RecurringView.vue';
 import CategoriesView from './views/finance/CategoriesView.vue';
 import FinanceView from './views/finance/FinanceView.vue';
@@ -20,13 +22,15 @@ const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     routes: [
         { path: '/login', component: LoginView, meta: { public: true } },
-        { path: '/', component: HomeView },
+        { path: '/', component: DashboardView },
+        { path: '/pendientes', component: HomeView },
         { path: '/projects/:id(\\d+)', component: ProjectView, props: true },
         { path: '/finanzas', component: FinanceView },
         { path: '/finanzas/movimientos', component: TransactionsView },
         { path: '/finanzas/cuentas/:id(\\d+)', component: AccountView, props: true },
         { path: '/finanzas/presupuesto', component: BudgetView },
         { path: '/finanzas/recurrentes', component: RecurringView },
+        { path: '/finanzas/reportes', component: ReportsView },
         { path: '/finanzas/categorias', component: CategoriesView },
         { path: '/users', component: UsersView, meta: { admin: true } },
     ],

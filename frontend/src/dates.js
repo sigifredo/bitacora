@@ -31,3 +31,17 @@ export function daysUntil(date) {
     const [ty, tm, td] = today().split('-').map(Number);
     return Math.round((new Date(y, m - 1, d) - new Date(ty, tm - 1, td)) / 86400000);
 }
+
+/** Suma `n` días a una fecha `YYYY-MM-DD`. */
+export function addDays(date, n) {
+    const [y, m, d] = date.split('-').map(Number);
+    const r = new Date(y, m - 1, d + n);
+    return `${r.getFullYear()}-${pad(r.getMonth() + 1)}-${pad(r.getDate())}`;
+}
+
+/** «ene» o «ene 26» para un mes `YYYY-MM`. */
+export function monthShort(month, withYear = false) {
+    const [y, m] = month.split('-').map(Number);
+    const name = new Date(y, m - 1, 1).toLocaleDateString('es-CO', { month: 'short' }).replace('.', '').slice(0, 3);
+    return withYear ? `${name} ${String(y).slice(2)}` : name;
+}

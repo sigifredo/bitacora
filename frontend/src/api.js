@@ -68,6 +68,11 @@ export const api = {
     updateFinanceCategory: (id, data) => request('PUT', `/api/finance/categories/${id}`, data),
     deleteFinanceCategory: id => request('DELETE', `/api/finance/categories/${id}`),
 
+    reportCashflow: (from, to) => request('GET', `/api/finance/reports/cashflow?from=${from}&to=${to}`),
+    reportCategories: (from, to) => request('GET', `/api/finance/reports/categories?from=${from}&to=${to}`),
+    reportNetworth: (from, to) => request('GET', `/api/finance/reports/networth?from=${from}&to=${to}`),
+    projectCosts: id => request('GET', `/api/finance/projects/${id}/costs?include_children=1`),
+
     budgets: month => request('GET', `/api/finance/budgets?month=${month}`),
     setBudget: data => request('PUT', '/api/finance/budgets', data),
     copyBudgets: (from, to) => request('POST', '/api/finance/budgets/copy', { from, to }),
