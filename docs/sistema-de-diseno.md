@@ -49,6 +49,7 @@ El modo claro es cálido (papel y tinta) y el oscuro es frío, de azul grisáceo
 | `--signal` | `#8E1F31` | `#D64A5C` | Elementos gráficos (solapa, marcadores) |
 | `--danger` | `#C2371B` | `#FF9A85` | Todo lo destructivo y los errores |
 | `--on-danger` | `#FFFFFF` | `#1B0A0E` | Texto sobre `--danger` |
+| `--pos` | `#2F6B3A` | `#86D39A` | Solo cifras de dinero a favor (ingresos); la única excepción a «sin verde». Las deudas y los saldos negativos usan `--danger` y los gastos, `--text` |
 | `--overlay`, `--shadow-pop` | Tinta al 45 % y sombra de capa | Negro al 55 % | Telón de modales y sombra de capas flotantes |
 
 Además existen `--radius-row` (4 px), `--radius-control` y `--radius-card` (8 px), `--radius-panel` (12 px), `--radius-modal` (14 px), la escala de espacio `--s-1` a `--s-6` (múltiplos de 4 px), `--font-ui`, `--font-mono`, `--t-fast` (120 ms), `--t-base` (200 ms) y `--ease`.

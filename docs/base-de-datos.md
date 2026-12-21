@@ -18,6 +18,15 @@ Un cambio de esquema se hace editando `schema.sql` (las pruebas de integración 
 - **`users`**: `id`, `username` (único), `name`, `email` (único), `password_hash`, `role` (`admin|member`), `is_active`, `session_version` (sube al cambiar o restablecer la contraseña; cada sesión debe igualarla), `created_at`, `updated_at`.
 - **`login_attempts`**: fallos de login recientes (`ip`, `login`, `attempted_at`); se purgan pasados 15 minutos. Sirve para el bloqueo con 429.
 
+## Finanzas (prefijo `fi_`)
+
+Todo es privado por usuario: cada tabla lleva `user_id` (→ `users`, `ON DELETE CASCADE`) y las consultas siempre filtran por él. Los importes son `BIGINT` en centavos de peso (COP), con signo: negativo es una salida. Las deudas (tarjetas y préstamos) son saldos negativos.
+
+- **`fi_accounts`**: `name`, `type` (`cash|checking|savings|credit_card|loan|investment|other`), `institution`, `opening_balance`, `opening_date`, `color`, `position`, `is_archived`. Campos propios de cada tipo, vacíos en los demás: `credit_limit`, `statement_day`, `payment_day` (tarjeta); `principal`, `rate_ea`, `term_months`, `start_date` (préstamo); `rate_ea`, `maturity_date` (inversión). El saldo no se guarda: es `opening_balance` más la suma de sus movimientos.
+- **`fi_categories`**: `parent_id` (un solo nivel), `name`, `kind` (`expense|income`), `color`, `rollover`, `position`, `is_archived`.
+- **`fi_transactions`**: `account_id`, `date`, `amount`, `category_id`, `payee`, `note`, `transfer_peer_id`, `project_id` (→ `projects`, `SET NULL`), `goal_id`, `recurring_id`. Una transferencia son dos filas (salida negativa y entrada positiva) que se apuntan entre sí con `transfer_peer_id`; los informes de ingresos y gastos las excluyen.
+- **`fi_goals`**, **`fi_recurring`**, **`fi_budgets`** (límite mensual por categoría, `month` como `YYYY-MM`) y **`fi_valuations`** (valor de mercado de una inversión en una fecha): creadas, aún sin API ni interfaz.
+
 ## Orden de las consultas de tareas
 
 - `GET /api/tasks/pending` (inicio): solo tareas en fases no cerradas; prioridad (`urgent`, `high`, `normal`, `low`), luego `created_at` y `id` ascendente; las más antiguas primero.
