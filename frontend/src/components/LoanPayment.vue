@@ -54,7 +54,7 @@ const save = () =>
         busy.value = true;
         try {
             await api.payLoan(props.account.id, { from_account_id: form.from_account_id, date: form.date, capital: form.capital, interest: form.interest });
-            await finance.changed();
+            await finance.changed(['accounts', 'goals']);
             emit('saved');
         } finally {
             busy.value = false;

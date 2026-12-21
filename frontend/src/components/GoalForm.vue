@@ -61,7 +61,7 @@ const save = () =>
         if (!form.target_amount || form.target_amount <= 0) throw new Error('Indica un monto objetivo mayor que cero, por ejemplo 5.000.000');
         const body = { ...form, name: form.name.trim(), target_date: form.target_date || null };
         const saved = g ? await api.updateGoal(g.id, body) : await api.createGoal(body);
-        await finance.changed();
+        await finance.changed(['goals']);
         emit('saved', saved);
     });
 
@@ -69,7 +69,7 @@ const remove = () =>
     guard(async () => {
         if (!confirm(`¿Eliminar la meta «${g.name}»? Los movimientos marcados con ella se conservan.`)) return;
         await api.deleteGoal(g.id);
-        await finance.changed();
+        await finance.changed(['goals']);
         emit('deleted');
     });
 </script>

@@ -205,7 +205,7 @@ const addValuation = () =>
         try {
             await api.setValuation(account.value.id, valDate.value, valValue.value);
             valValue.value = null;
-            await finance.changed();
+            await finance.changed(['accounts', 'goals']);
         } finally {
             valBusy.value = false;
         }
@@ -214,7 +214,7 @@ const removeValuation = v =>
     valGuard(async () => {
         if (!confirm(`¿Quitar la valorización del ${v.date}?`)) return;
         await api.deleteValuation(v.id);
-        await finance.changed();
+        await finance.changed(['accounts', 'goals']);
     });
 
 const late = computed(() => !!card.value?.payment_date && card.value.due_amount > 0 && daysUntil(card.value.payment_date) < 0);

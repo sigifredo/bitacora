@@ -1,4 +1,4 @@
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { api, onUnauthorized } from './api.js';
 import { today } from './dates.js';
 
@@ -8,10 +8,10 @@ export const store = reactive({
         this.projects = await api.projects();
     },
     children(parentId) {
-        return this.projects.filter((p) => (p.parent_id ?? null) === parentId);
+        return childrenByParent.value.get(parentId) ?? [];
     },
     byId(id) {
-        return this.projects.find((p) => p.id === Number(id));
+        return projectsById.value.get(Number(id));
     },
     /** Cadena de ancestros desde la raíz hasta el proyecto (incluido). */
     path(id) {
@@ -20,6 +20,25 @@ export const store = reactive({
         return out;
     },
 });
+
+// Índices de la lista plana de proyectos: se reconstruyen una vez por cambio de `store.projects` y no en cada consulta del árbol.
+const projectsById = computed(() => new Map(store.projects.map((p) => [p.id, p])));
+const childrenByParent = computed(() => {
+    const map = new Map();
+    for (const p of store.projects) {
+        const key = p.parent_id ?? null;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(p);
+    }
+    return map;
+});
+
+const FINANCE_LOADERS = {
+    accounts: () => api.financeAccounts(),
+    categories: () => api.financeCategories(),
+    recurring: () => api.recurring(),
+    goals: () => api.goals(),
+};
 
 /** Cuentas y categorías del usuario (privadas). `version` sube con cada cambio financiero para que las vistas abiertas se recarguen. */
 export const finance = reactive({
@@ -33,12 +52,18 @@ export const finance = reactive({
     compose(accountId = null, projectId = null) {
         this.composer = { accountId, projectId };
     },
-    async refresh() {
-        [this.accounts, this.categories, this.recurring, this.goals] = await Promise.all([api.financeAccounts(), api.financeCategories(), api.recurring(), api.goals()]);
+    /** Recarga solo las partes pedidas (por defecto, todas) y las aplica juntas. */
+    async refresh(parts = Object.keys(FINANCE_LOADERS)) {
+        const loaded = await Promise.all(parts.map((part) => FINANCE_LOADERS[part]()));
+        parts.forEach((part, i) => (this[part] = loaded[i]));
     },
-    /** Tras crear, editar o borrar cualquier dato financiero. */
-    async changed() {
-        await this.refresh();
+    /**
+     * Tras crear, editar o borrar cualquier dato financiero. `parts` limita lo que se recarga a lo que el cambio puede haber
+     * modificado: un movimiento cambia `accounts` (saldos) y `goals` (lo ahorrado); una categoría, `categories` y `recurring`
+     * (que lleva su nombre); una meta, `goals`; una recurrente, `recurring`. Sin `parts` se recarga todo.
+     */
+    async changed(parts) {
+        await this.refresh(parts);
         this.version++;
     },
     account(id) {

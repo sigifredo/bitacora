@@ -201,7 +201,7 @@ const removeProject = () =>
             confirm(`Tienes ${count} movimiento${count > 1 ? 's' : ''} de finanzas atribuido${count > 1 ? 's' : ''} a este proyecto.\n\nAceptar: eliminarlos también (cambia los saldos de tus cuentas).\nCancelar: conservarlos sin proyecto.`);
         const parentId = project.value.parent_id; // tras refrescar, el proyecto ya no está en el store
         await api.deleteProject(pid.value, withFinance);
-        if (count > 0) finance.changed();
+        if (count > 0) finance.changed(['accounts', 'goals']);
         await store.refresh();
         router.push(parentId ? `/projects/${parentId}` : '/');
     });

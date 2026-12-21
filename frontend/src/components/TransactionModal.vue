@@ -135,7 +135,7 @@ const save = again =>
         try {
             const saved = props.transaction ? await api.updateTransaction(props.transaction.id, body()) : await api.createTransaction(body());
             localStorage.setItem(LAST_ACCOUNT, String(form.account_id));
-            await finance.changed();
+            await finance.changed(['accounts', 'goals']);
             emit('saved', saved);
             if (again) Object.assign(form, { amount: null, payee: '', note: '' }); // conserva cuenta, fecha y categoría
             else emit('close');
@@ -148,7 +148,7 @@ const remove = () =>
     guard(async () => {
         if (!confirm('¿Eliminar este movimiento?' + (props.transaction.type === 'transfer' ? ' También se elimina la otra pata de la transferencia.' : ''))) return;
         await api.deleteTransaction(props.transaction.id);
-        await finance.changed();
+        await finance.changed(['accounts', 'goals']);
         emit('deleted');
     });
 </script>

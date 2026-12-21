@@ -97,7 +97,7 @@ const save = () =>
         if (isTransfer.value) Object.assign(body, { category_id: null, payee: null });
         else body.to_account_id = null;
         const saved = r ? await api.updateRecurring(r.id, body) : await api.createRecurring(body);
-        await finance.changed();
+        await finance.changed(['recurring']);
         emit('saved', saved);
     });
 
@@ -105,7 +105,7 @@ const remove = () =>
     guard(async () => {
         if (!confirm('¿Eliminar esta recurrente? Los movimientos que ya registró se conservan.')) return;
         await api.deleteRecurring(r.id);
-        await finance.changed();
+        await finance.changed(['recurring']);
         emit('deleted');
     });
 </script>

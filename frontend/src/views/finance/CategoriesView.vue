@@ -89,7 +89,7 @@ const save = () =>
         const body = { name: form.name, color: form.color, parent_id: form.parent_id, is_archived: form.is_archived, rollover: form.kind === 'expense' && form.rollover };
         if (editing.value.id) await api.updateFinanceCategory(editing.value.id, body);
         else await api.createFinanceCategory({ ...body, kind: form.kind });
-        await finance.changed();
+        await finance.changed(['categories', 'recurring']);
         editing.value = null;
     });
 
@@ -97,7 +97,7 @@ const remove = () =>
     formGuard(async () => {
         if (!confirm(`¿Eliminar «${editing.value.name}»? Sus movimientos quedan sin categoría y se eliminan sus subcategorías.`)) return;
         await api.deleteFinanceCategory(editing.value.id);
-        await finance.changed();
+        await finance.changed(['categories', 'recurring']);
         editing.value = null;
     });
 </script>
