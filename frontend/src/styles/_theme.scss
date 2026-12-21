@@ -20,6 +20,7 @@
 
     // Estado
     --danger: #c2371b;
+    --pos: #2f6b3a; // ingresos y saldos a favor; solo para cifras de dinero
     --on-danger: #ffffff;
 
     // Capas
@@ -61,6 +62,7 @@
         --on-accent: #1b0a0e;
         --signal: #d64a5c;
         --danger: #ff9a85;
+        --pos: #86d39a;
         --on-danger: #1b0a0e;
         --overlay: rgb(0 0 0 / 0.55);
         --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);

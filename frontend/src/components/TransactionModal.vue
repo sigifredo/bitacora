@@ -1,0 +1,189 @@
+<template>
+    <Modal :title="transaction ? 'Editar movimiento' : 'Nuevo movimiento'" @close="$emit('close')">
+        <form @submit.prevent="save(false)">
+            <div class="types" role="radiogroup" aria-label="Tipo de movimiento">
+                <label v-for="(label, key) in TX_TYPE" :key="key" :class="{ on: form.type === key, off: typeLocked(key) }">
+                    <input v-model="form.type" type="radio" :value="key" :disabled="typeLocked(key)" />{{ label }}
+                </label>
+            </div>
+            <div class="row">
+                <label
+                    >{{ isTransfer ? 'Desde la cuenta' : 'Cuenta' }}
+                    <select v-model="form.account_id" required>
+                        <option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.name }}</option>
+                    </select>
+                </label>
+                <label v-if="isTransfer"
+                    >Hacia la cuenta
+                    <select v-model="form.to_account_id" required>
+                        <option :value="null" disabled>Elige una cuenta…</option>
+                        <option v-for="a in accounts.filter(x => x.id !== form.account_id)" :key="a.id" :value="a.id">{{ a.name }}</option>
+                    </select>
+                </label>
+                <label v-else
+                    >Categoría
+                    <select v-model="form.category_id">
+                        <option :value="null">(sin categoría)</option>
+                        <template v-for="c in parents" :key="c.id">
+                            <option :value="c.id">{{ c.name }}</option>
+                            <option v-for="s in subs(c.id)" :key="s.id" :value="s.id">{{ c.name }} › {{ s.name }}</option>
+                        </template>
+                    </select>
+                </label>
+            </div>
+            <div class="row">
+                <label>Importe<MoneyInput v-model="form.amount" required autofocus /></label>
+                <label>Fecha<input v-model="form.date" type="date" required /></label>
+            </div>
+            <label v-if="!isTransfer">Beneficiario<input v-model="form.payee" maxlength="160" /></label>
+            <label>Nota<input v-model="form.note" maxlength="500" /></label>
+            <label
+                >Proyecto (opcional)
+                <select v-model="form.project_id">
+                    <option :value="null">(ninguno)</option>
+                    <option v-for="p in store.projects" :key="p.id" :value="p.id">
+                        {{
+                            store
+                                .path(p.id)
+                                .map(x => x.name)
+                                .join(' / ')
+                        }}
+                    </option>
+                </select>
+            </label>
+            <p v-if="error" class="error">{{ error }}</p>
+            <footer>
+                <button v-if="transaction" type="button" class="danger" @click="remove">Eliminar</button>
+                <span class="spacer" />
+                <button type="button" @click="$emit('close')">Cancelar</button>
+                <button v-if="!transaction" type="button" :disabled="busy" @click="save(true)">Guardar y añadir otro</button>
+                <button class="primary" :disabled="busy">Guardar</button>
+            </footer>
+        </form>
+    </Modal>
+</template>
+
+<script setup>
+import { computed, reactive, ref } from 'vue';
+import Modal from './Modal.vue';
+import MoneyInput from './MoneyInput.vue';
+import { api } from '../api.js';
+import { today } from '../dates.js';
+import { TX_TYPE, finance, store } from '../store.js';
+import { useGuard } from '../composables/useGuard.js';
+
+const props = defineProps({ transaction: Object, accountId: { type: Number, default: null } });
+const emit = defineEmits(['close', 'saved', 'deleted']);
+
+const LAST_ACCOUNT = 'bitacora.finance.account';
+const accounts = computed(() => finance.accounts.filter(a => !a.is_archived || a.id === props.transaction?.account_id));
+
+// En una transferencia, la pata que se abre puede ser la de entrada: el formulario siempre muestra origen y destino.
+function initial() {
+    const t = props.transaction;
+    if (!t) {
+        const remembered = Number(localStorage.getItem(LAST_ACCOUNT));
+        const first = props.accountId ?? (finance.account(remembered)?.is_archived === 0 ? remembered : null) ?? finance.activeAccounts[0]?.id ?? null;
+        return { type: 'expense', account_id: first, to_account_id: null, amount: null, date: today(), category_id: null, payee: '', note: '', project_id: null };
+    }
+    const isIn = t.type === 'transfer' && t.amount > 0;
+    return {
+        type: t.type,
+        account_id: isIn ? t.peer_account_id : t.account_id,
+        to_account_id: t.type === 'transfer' ? (isIn ? t.account_id : t.peer_account_id) : null,
+        amount: Math.abs(t.amount),
+        date: t.date,
+        category_id: t.category_id,
+        payee: t.payee ?? '',
+        note: t.note ?? '',
+        project_id: t.project_id,
+    };
+}
+const form = reactive(initial());
+const { error, guard } = useGuard();
+const busy = ref(false);
+
+const isTransfer = computed(() => form.type === 'transfer');
+// Una transferencia no se convierte en gasto o ingreso (ni al revés): el servidor lo rechaza.
+const typeLocked = key => !!props.transaction && (key === 'transfer') !== (props.transaction.type === 'transfer');
+
+const kind = computed(() => (form.type === 'income' ? 'income' : 'expense'));
+const usable = c => !c.is_archived || c.id === props.transaction?.category_id;
+const parents = computed(() => finance.categories.filter(c => c.parent_id === null && c.kind === kind.value && usable(c)));
+const subs = id => finance.categories.filter(c => c.parent_id === id && usable(c));
+
+function body() {
+    const b = { type: form.type, account_id: form.account_id, amount: form.amount, date: form.date, note: form.note.trim() || null, project_id: form.project_id };
+    if (isTransfer.value) return { ...b, to_account_id: form.to_account_id };
+    return { ...b, category_id: form.category_id, payee: form.payee.trim() || null };
+}
+
+const save = again =>
+    guard(async () => {
+        if (!form.amount || form.amount <= 0) throw new Error('Indica un importe mayor que cero, por ejemplo 25.000 o 1.250,50');
+        busy.value = true;
+        try {
+            const saved = props.transaction ? await api.updateTransaction(props.transaction.id, body()) : await api.createTransaction(body());
+            localStorage.setItem(LAST_ACCOUNT, String(form.account_id));
+            await finance.changed();
+            emit('saved', saved);
+            if (again) Object.assign(form, { amount: null, payee: '', note: '' }); // conserva cuenta, fecha y categoría
+            else emit('close');
+        } finally {
+            busy.value = false;
+        }
+    });
+
+const remove = () =>
+    guard(async () => {
+        if (!confirm('¿Eliminar este movimiento?' + (props.transaction.type === 'transfer' ? ' También se elimina la otra pata de la transferencia.' : ''))) return;
+        await api.deleteTransaction(props.transaction.id);
+        await finance.changed();
+        emit('deleted');
+    });
+</script>
+
+<style scoped lang="scss">
+@use '../styles/tokens' as *;
+
+.types {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+
+    label {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: 0;
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-control);
+        color: var(--text);
+        font-size: 14px;
+        cursor: pointer;
+
+        &.on {
+            border-color: var(--accent);
+            font-weight: 600;
+            @include tint(8%);
+        }
+        &.off {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        input {
+            margin: 0;
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+        &:has(:focus-visible) {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+    }
+}
+</style>

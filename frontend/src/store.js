@@ -20,6 +20,44 @@ export const store = reactive({
     },
 });
 
+/** Cuentas y categorías del usuario (privadas). `version` sube con cada cambio financiero para que las vistas abiertas se recarguen. */
+export const finance = reactive({
+    accounts: [],
+    categories: [],
+    version: 0,
+    /** Formulario global de movimiento: `null` cerrado; `{ accountId }` abierto (con la cuenta sugerida, si hay). */
+    composer: null,
+    compose(accountId = null) {
+        this.composer = { accountId };
+    },
+    async refresh() {
+        [this.accounts, this.categories] = await Promise.all([api.financeAccounts(), api.financeCategories()]);
+    },
+    /** Tras crear, editar o borrar cualquier dato financiero. */
+    async changed() {
+        await this.refresh();
+        this.version++;
+    },
+    account(id) {
+        return this.accounts.find(a => a.id === Number(id));
+    },
+    category(id) {
+        return this.categories.find(c => c.id === Number(id));
+    },
+    get activeAccounts() {
+        return this.accounts.filter(a => !a.is_archived);
+    },
+    /** Suma de saldos de las cuentas no archivadas (las deudas son saldos negativos). */
+    get netWorth() {
+        return this.activeAccounts.reduce((sum, a) => sum + a.balance, 0);
+    },
+    clear() {
+        this.composer = null;
+        this.accounts = [];
+        this.categories = [];
+    },
+});
+
 export const auth = reactive({
     user: null,
     ready: false,
@@ -44,9 +82,10 @@ export const auth = reactive({
         await api.logout().catch(() => { });
         this.user = null;
         store.projects = [];
+        finance.clear();
     },
     async loadData() {
-        [store.projects, this.users] = await Promise.all([api.projects(), api.users()]);
+        [store.projects, this.users] = await Promise.all([api.projects(), api.users(), finance.refresh()]);
     },
     async refreshUsers() {
         this.users = await api.users();
@@ -62,4 +101,21 @@ export const STATUS = {
     completed: 'Completado',
     archived: 'Archivado',
 };
+export const ACCOUNT_TYPE = {
+    cash: 'Efectivo',
+    checking: 'Cuenta corriente',
+    savings: 'Cuenta de ahorros',
+    credit_card: 'Tarjeta de crédito',
+    loan: 'Préstamo',
+    investment: 'Inversión',
+    other: 'Otra',
+};
+/** Agrupación de las cuentas en la pantalla de finanzas y la barra lateral. */
+export const ACCOUNT_GROUPS = [
+    { label: 'Efectivo y bancos', types: ['cash', 'checking', 'savings', 'other'] },
+    { label: 'Tarjetas de crédito', types: ['credit_card'] },
+    { label: 'Préstamos', types: ['loan'] },
+    { label: 'Inversiones', types: ['investment'] },
+];
+export const TX_TYPE = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia' };
 export const PRIORITY = { low: 'Baja', normal: 'Normal', high: 'Alta', urgent: 'Urgente' };

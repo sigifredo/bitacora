@@ -8,6 +8,10 @@ import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
 import ProjectView from './views/ProjectView.vue';
 import UsersView from './views/UsersView.vue';
+import AccountView from './views/finance/AccountView.vue';
+import CategoriesView from './views/finance/CategoriesView.vue';
+import FinanceView from './views/finance/FinanceView.vue';
+import TransactionsView from './views/finance/TransactionsView.vue';
 import { auth } from './store.js';
 
 const router = createRouter({
@@ -16,6 +20,10 @@ const router = createRouter({
         { path: '/login', component: LoginView, meta: { public: true } },
         { path: '/', component: HomeView },
         { path: '/projects/:id(\\d+)', component: ProjectView, props: true },
+        { path: '/finanzas', component: FinanceView },
+        { path: '/finanzas/movimientos', component: TransactionsView },
+        { path: '/finanzas/cuentas/:id(\\d+)', component: AccountView, props: true },
+        { path: '/finanzas/categorias', component: CategoriesView },
         { path: '/users', component: UsersView, meta: { admin: true } },
     ],
 });

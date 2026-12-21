@@ -53,4 +53,24 @@ export const api = {
     updateTask: (id, data) => request('PUT', `/api/tasks/${id}`, data),
     moveTask: (id, phaseId, index) => request('POST', `/api/tasks/${id}/move`, { phase_id: phaseId, index }),
     deleteTask: (id) => request('DELETE', `/api/tasks/${id}`),
+
+    financeAccounts: () => request('GET', '/api/finance/accounts'),
+    financeAccount: id => request('GET', `/api/finance/accounts/${id}`),
+    createFinanceAccount: data => request('POST', '/api/finance/accounts', data),
+    updateFinanceAccount: (id, data) => request('PUT', `/api/finance/accounts/${id}`, data),
+    deleteFinanceAccount: id => request('DELETE', `/api/finance/accounts/${id}`),
+    reorderFinanceAccounts: ids => request('PUT', '/api/finance/accounts/order', { ids }),
+
+    financeCategories: () => request('GET', '/api/finance/categories'),
+    createFinanceCategory: data => request('POST', '/api/finance/categories', data),
+    updateFinanceCategory: (id, data) => request('PUT', `/api/finance/categories/${id}`, data),
+    deleteFinanceCategory: id => request('DELETE', `/api/finance/categories/${id}`),
+
+    transactions: (params = {}) => {
+        const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));
+        return request('GET', `/api/finance/transactions${q.size ? `?${q}` : ''}`);
+    },
+    createTransaction: data => request('POST', '/api/finance/transactions', data),
+    updateTransaction: (id, data) => request('PUT', `/api/finance/transactions/${id}`, data),
+    deleteTransaction: id => request('DELETE', `/api/finance/transactions/${id}`),
 };
