@@ -1,5 +1,6 @@
 import { reactive } from 'vue';
 import { api, onUnauthorized } from './api.js';
+import { today } from './dates.js';
 
 export const store = reactive({
     projects: [],
@@ -24,6 +25,7 @@ export const store = reactive({
 export const finance = reactive({
     accounts: [],
     categories: [],
+    recurring: [],
     version: 0,
     /** Formulario global de movimiento: `null` cerrado; `{ accountId }` abierto (con la cuenta sugerida, si hay). */
     composer: null,
@@ -31,7 +33,7 @@ export const finance = reactive({
         this.composer = { accountId };
     },
     async refresh() {
-        [this.accounts, this.categories] = await Promise.all([api.financeAccounts(), api.financeCategories()]);
+        [this.accounts, this.categories, this.recurring] = await Promise.all([api.financeAccounts(), api.financeCategories(), api.recurring()]);
     },
     /** Tras crear, editar o borrar cualquier dato financiero. */
     async changed() {
@@ -47,6 +49,11 @@ export const finance = reactive({
     get activeAccounts() {
         return this.accounts.filter(a => !a.is_archived);
     },
+    /** Recurrencias vigentes cuya fecha ya llegó: esperan que se registren u omitan. */
+    get dueRecurring() {
+        const t = today();
+        return this.recurring.filter(r => !r.finished && r.next_date <= t);
+    },
     /** Suma de saldos de las cuentas no archivadas (las deudas son saldos negativos). */
     get netWorth() {
         return this.activeAccounts.reduce((sum, a) => sum + a.balance, 0);
@@ -55,6 +62,7 @@ export const finance = reactive({
         this.composer = null;
         this.accounts = [];
         this.categories = [];
+        this.recurring = [];
     },
 });
 
@@ -117,5 +125,6 @@ export const ACCOUNT_GROUPS = [
     { label: 'Préstamos', types: ['loan'] },
     { label: 'Inversiones', types: ['investment'] },
 ];
+export const FREQUENCY = { weekly: 'Cada semana', biweekly: 'Cada 2 semanas', monthly: 'Cada mes', yearly: 'Cada año' };
 export const TX_TYPE = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia' };
 export const PRIORITY = { low: 'Baja', normal: 'Normal', high: 'Alta', urgent: 'Urgente' };

@@ -8,3 +8,26 @@ export function today() {
 
 /** Una tarea está vencida si tiene fecha límite anterior a hoy y no está en una fase cerrada. */
 export const isOverdue = t => !!t.due_date && !t.is_closed && t.due_date < today();
+
+/** Mes actual en hora local (YYYY-MM). */
+export const currentMonth = () => today().slice(0, 7);
+
+/** Desplaza un mes `YYYY-MM` en `n` meses (negativo hacia atrás). */
+export function shiftMonth(month, n) {
+    const [y, m] = month.split('-').map(Number);
+    const d = new Date(y, m - 1 + n, 1);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+/** «marzo de 2026» para un mes `YYYY-MM`. */
+export function monthLabel(month) {
+    const [y, m] = month.split('-').map(Number);
+    return new Date(y, m - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+}
+
+/** Días enteros desde hoy hasta una fecha `YYYY-MM-DD` (negativo si ya pasó). */
+export function daysUntil(date) {
+    const [y, m, d] = date.split('-').map(Number);
+    const [ty, tm, td] = today().split('-').map(Number);
+    return Math.round((new Date(y, m - 1, d) - new Date(ty, tm - 1, td)) / 86400000);
+}

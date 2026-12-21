@@ -45,6 +45,7 @@
                 <label>Color<input v-model="form.color" type="color" /></label>
                 <label class="inline"><input v-model="form.is_archived" type="checkbox" /> Archivada (no se ofrece al registrar)</label>
             </div>
+            <label v-if="form.kind === 'expense'" class="inline"><input v-model="form.rollover" type="checkbox" /> Acumula el sobrante (o el exceso) al mes siguiente en el presupuesto</label>
             <p v-if="formError" class="error">{{ formError }}</p>
             <footer>
                 <button v-if="editing.id" type="button" class="danger" @click="remove">Eliminar</button>
@@ -68,7 +69,7 @@ const kinds = [
     { kind: 'income', label: 'Ingresos' },
 ];
 const editing = ref(null);
-const form = reactive({ name: '', kind: 'expense', color: '#64748b', parent_id: null, is_archived: false });
+const form = reactive({ name: '', kind: 'expense', color: '#64748b', parent_id: null, is_archived: false, rollover: false });
 const { error, guard } = useGuard();
 const { error: formError, guard: formGuard } = useGuard();
 
@@ -80,12 +81,12 @@ const hasChildren = computed(() => !!editing.value?.id && subs(editing.value.id)
 function edit(c) {
     editing.value = c;
     formError.value = '';
-    Object.assign(form, { name: c.name ?? '', kind: c.kind, color: c.color ?? '#64748b', parent_id: c.parent_id ?? null, is_archived: !!c.is_archived });
+    Object.assign(form, { name: c.name ?? '', kind: c.kind, color: c.color ?? '#64748b', parent_id: c.parent_id ?? null, is_archived: !!c.is_archived, rollover: !!c.rollover });
 }
 
 const save = () =>
     formGuard(async () => {
-        const body = { name: form.name, color: form.color, parent_id: form.parent_id, is_archived: form.is_archived };
+        const body = { name: form.name, color: form.color, parent_id: form.parent_id, is_archived: form.is_archived, rollover: form.kind === 'expense' && form.rollover };
         if (editing.value.id) await api.updateFinanceCategory(editing.value.id, body);
         else await api.createFinanceCategory({ ...body, kind: form.kind });
         await finance.changed();

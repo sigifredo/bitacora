@@ -9,6 +9,8 @@ import LoginView from './views/LoginView.vue';
 import ProjectView from './views/ProjectView.vue';
 import UsersView from './views/UsersView.vue';
 import AccountView from './views/finance/AccountView.vue';
+import BudgetView from './views/finance/BudgetView.vue';
+import RecurringView from './views/finance/RecurringView.vue';
 import CategoriesView from './views/finance/CategoriesView.vue';
 import FinanceView from './views/finance/FinanceView.vue';
 import TransactionsView from './views/finance/TransactionsView.vue';
@@ -23,6 +25,8 @@ const router = createRouter({
         { path: '/finanzas', component: FinanceView },
         { path: '/finanzas/movimientos', component: TransactionsView },
         { path: '/finanzas/cuentas/:id(\\d+)', component: AccountView, props: true },
+        { path: '/finanzas/presupuesto', component: BudgetView },
+        { path: '/finanzas/recurrentes', component: RecurringView },
         { path: '/finanzas/categorias', component: CategoriesView },
         { path: '/users', component: UsersView, meta: { admin: true } },
     ],

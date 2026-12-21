@@ -61,10 +61,23 @@ export const api = {
     deleteFinanceAccount: id => request('DELETE', `/api/finance/accounts/${id}`),
     reorderFinanceAccounts: ids => request('PUT', '/api/finance/accounts/order', { ids }),
 
+    accountCard: (id, today) => request('GET', `/api/finance/accounts/${id}/card?today=${today}`),
+
     financeCategories: () => request('GET', '/api/finance/categories'),
     createFinanceCategory: data => request('POST', '/api/finance/categories', data),
     updateFinanceCategory: (id, data) => request('PUT', `/api/finance/categories/${id}`, data),
     deleteFinanceCategory: id => request('DELETE', `/api/finance/categories/${id}`),
+
+    budgets: month => request('GET', `/api/finance/budgets?month=${month}`),
+    setBudget: data => request('PUT', '/api/finance/budgets', data),
+    copyBudgets: (from, to) => request('POST', '/api/finance/budgets/copy', { from, to }),
+
+    recurring: () => request('GET', '/api/finance/recurring'),
+    createRecurring: data => request('POST', '/api/finance/recurring', data),
+    updateRecurring: (id, data) => request('PUT', `/api/finance/recurring/${id}`, data),
+    deleteRecurring: id => request('DELETE', `/api/finance/recurring/${id}`),
+    confirmRecurring: (id, data = {}) => request('POST', `/api/finance/recurring/${id}/confirm`, data),
+    skipRecurring: id => request('POST', `/api/finance/recurring/${id}/skip`),
 
     transactions: (params = {}) => {
         const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined));

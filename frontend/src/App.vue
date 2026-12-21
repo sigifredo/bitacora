@@ -17,6 +17,10 @@
             </div>
             <router-link to="/finanzas" exact-active-class="active" class="nav-link">Resumen</router-link>
             <router-link to="/finanzas/movimientos" active-class="active" class="nav-link">Movimientos</router-link>
+            <router-link to="/finanzas/presupuesto" active-class="active" class="nav-link">Presupuesto</router-link>
+            <router-link to="/finanzas/recurrentes" active-class="active" class="nav-link">
+                Recurrentes <span v-if="finance.dueRecurring.length" class="due-count" :title="`${finance.dueRecurring.length} por registrar`">{{ finance.dueRecurring.length }}</span>
+            </router-link>
             <router-link to="/finanzas/categorias" active-class="active" class="nav-link">Categorías</router-link>
             <router-link v-for="a in finance.activeAccounts" :key="a.id" :to="`/finanzas/cuentas/${a.id}`" active-class="active" class="nav-link account-link">
                 <span class="account-name">{{ a.name }}</span>
@@ -192,6 +196,18 @@ async function logout() {
             font-size: 12px;
         }
     }
+}
+
+.due-count {
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
 }
 
 .nav-gap {
