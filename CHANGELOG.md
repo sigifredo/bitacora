@@ -3,6 +3,35 @@
 Cambios relevantes del backend y el frontend (comparten versión). La app de Android tiene su propio registro en [`android/CHANGELOG.md`](android/CHANGELOG.md).
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); la versión vigente está en `backend/VERSION`.
 
+## [Sin publicar]
+
+### Añadido
+
+- Categorías predeterminadas «Viajes» (gasto) y «Pasantía» (ingreso): se siembran solo a quien aún no tiene categorías; quien ya las tiene las crea desde «Categorías».
+- `GET /api/finance/upcoming`: la próxima cuota de cada préstamo y el estado de cada tarjeta de crédito en una sola petición; el tablero y «Tareas pendientes» dejan de pedirlos uno por uno.
+- Variable `APP_TIMEZONE` del `.env` (por defecto `America/Bogota`): zona con la que el servidor calcula «hoy», el mes actual y las fechas por defecto, en lugar de la del `php.ini` del hosting.
+- Integración continua en GitHub Actions (sintaxis, PHPStan, pruebas de la API con MariaDB 11, ESLint y build), `pnpm lint` y `backend/phpstan.neon`.
+
+### Cambiado
+
+- En los formularios de movimiento y de recurrente, «Beneficiario» pasa a llamarse «Concepto»; la clave de la API sigue siendo `payee`.
+- Las vistas se cargan bajo demanda: el JavaScript inicial baja de 235 KB a 145 KB.
+- Los archivos de `assets/` se sirven con caché de un año (`immutable`) e `index.html` con `no-cache`.
+- El backend carga sus clases con un autoload (`src/bootstrap.php`) y `Http.php` se separa en `HttpError.php`, `Router.php` y `Validate.php`.
+- Los recuentos de tareas de los proyectos se calculan con dos consultas planas en lugar de un CTE de clausura; reordenar tareas, fases y cuentas usa una sola sentencia.
+- Tras guardar un movimiento, una categoría, una meta o una recurrente, la interfaz recarga solo las partes de finanzas afectadas.
+
+### Corregido
+
+- `phase_id`, `move_to` e `index` inválidos (texto, 0, negativos) dan 422 en lugar de enviar la tarea a la primera fase.
+- Mover un proyecto comprueba el ciclo dentro de la transacción y con el proyecto y el padre bloqueados, de modo que dos reubicaciones simultáneas no pueden crear uno.
+- Las metas, el presupuesto y los pagos sin fecha explícita usan la fecha de la zona configurada y no la del sistema; el frontend envía su fecha local al pedir las metas.
+- Una respuesta 405 incluye la cabecera `Allow`, un fallo al codificar el JSON responde 500 limpio y un fallo de red muestra «No se pudo conectar con el servidor».
+
+### Notas de actualización
+
+- Sin cambios de esquema. Añadir `APP_TIMEZONE=America/Bogota` al `.env` es opcional (es el valor por defecto). Al subir el backend hay que subir también el nuevo `src/bootstrap.php`, `HttpError.php`, `Router.php` y `Validate.php` y borrar `src/Http.php`.
+
 ## [0.10.0] - 2026-12-21
 
 ### Añadido
