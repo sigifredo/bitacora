@@ -17,6 +17,12 @@ return [
         Suite::true(count($first['body']) >= 10, 'hay categorías sembradas');
         Suite::same(count($first['body']), count($c->get('/api/finance/categories')['body']), 'no se duplican');
     },
+    'finanzas: las categorías predeterminadas incluyen Viajes (gasto) y Pasantía (ingreso)' => function () {
+        $rows = Suite::member()->get('/api/finance/categories')['body'];
+        $kinds = array_column($rows, 'kind', 'name');
+        Suite::same('expense', $kinds['Viajes'] ?? null, 'Viajes es de gasto');
+        Suite::same('income', $kinds['Pasantía'] ?? null, 'Pasantía es de ingreso');
+    },
     'finanzas: los datos son privados por usuario, también para el administrador' => function () {
         $admin = Suite::client();
         $m = Suite::member();

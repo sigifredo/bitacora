@@ -10,9 +10,9 @@ final class Finance
     private const DEFAULT_CATEGORIES = [
         ['Vivienda', 'expense', '#8a7e68'], ['Servicios', 'expense', '#b08a2e'], ['Mercado', 'expense', '#5b8a4a'],
         ['Transporte', 'expense', '#3f78a8'], ['Salud', 'expense', '#c2371b'], ['Educación', 'expense', '#6a5aa8'],
-        ['Entretenimiento', 'expense', '#a8517a'], ['Suscripciones', 'expense', '#2f8f8a'], ['Impuestos y GMF', 'expense', '#7a6f60'],
-        ['Intereses', 'expense', '#9b5a3c'],
-        ['Salario', 'income', '#3f8a5a'], ['Honorarios', 'income', '#4a8a7a'], ['Rendimientos', 'income', '#5a7aa8'],
+        ['Entretenimiento', 'expense', '#a8517a'], ['Viajes', 'expense', '#c2783b'], ['Suscripciones', 'expense', '#2f8f8a'],
+        ['Impuestos y GMF', 'expense', '#7a6f60'], ['Intereses', 'expense', '#9b5a3c'],
+        ['Salario', 'income', '#3f8a5a'], ['Honorarios', 'income', '#4a8a7a'], ['Pasantía', 'income', '#8a5a8a'], ['Rendimientos', 'income', '#5a7aa8'],
         ['Otros ingresos', 'income', '#7a8a4a'],
     ];
 
