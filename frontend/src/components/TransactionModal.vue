@@ -79,7 +79,7 @@ import { today } from '../dates.js';
 import { TX_TYPE, finance, store } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
 
-const props = defineProps({ transaction: Object, accountId: { type: Number, default: null } });
+const props = defineProps({ transaction: Object, accountId: { type: Number, default: null }, projectId: { type: Number, default: null } });
 const emit = defineEmits(['close', 'saved', 'deleted']);
 
 const LAST_ACCOUNT = 'bitacora.finance.account';
@@ -91,7 +91,7 @@ function initial() {
     if (!t) {
         const remembered = Number(localStorage.getItem(LAST_ACCOUNT));
         const first = props.accountId ?? (finance.account(remembered)?.is_archived === 0 ? remembered : null) ?? finance.activeAccounts[0]?.id ?? null;
-        return { type: 'expense', account_id: first, to_account_id: null, amount: null, date: today(), category_id: null, payee: '', note: '', project_id: null, goal_id: null };
+        return { type: 'expense', account_id: first, to_account_id: null, amount: null, date: today(), category_id: null, payee: '', note: '', project_id: props.projectId, goal_id: null };
     }
     const isIn = t.type === 'transfer' && t.amount > 0;
     return {

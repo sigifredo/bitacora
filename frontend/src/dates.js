@@ -32,6 +32,14 @@ export function daysUntil(date) {
     return Math.round((new Date(y, m - 1, d) - new Date(ty, tm - 1, td)) / 86400000);
 }
 
+/** «hoy», «mañana», «en 3 días» o «hace 2 días» para una fecha `YYYY-MM-DD`. */
+export function relativeDay(date) {
+    const d = daysUntil(date);
+    if (d === 0) return 'hoy';
+    if (d === 1) return 'mañana';
+    return d > 0 ? `en ${d} días` : `hace ${-d} ${d === -1 ? 'día' : 'días'}`;
+}
+
 /** Suma `n` días a una fecha `YYYY-MM-DD`. */
 export function addDays(date, n) {
     const [y, m, d] = date.split('-').map(Number);

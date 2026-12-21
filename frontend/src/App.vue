@@ -50,7 +50,7 @@
         <main class="main"><router-view :key="$route.fullPath.split('?')[0]" /></main>
         <ProjectForm v-if="creating" @close="creating = false" @saved="created" />
         <PasswordForm v-if="changingPassword" @close="changingPassword = false" />
-        <TransactionModal v-if="finance.composer" :account-id="finance.composer.accountId" @close="finance.composer = null" />
+        <TransactionModal v-if="finance.composer" :account-id="finance.composer.accountId" :project-id="finance.composer.projectId" @close="finance.composer = null" />
     </template>
     <router-view v-else />
 </template>

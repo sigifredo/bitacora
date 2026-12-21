@@ -20,7 +20,7 @@
                     <span v-if="children.length">· propias {{ project.done_count }}/{{ project.task_count }}</span>
                 </p>
                 <p v-if="costs && costs.count" class="muted">
-                    Finanzas: <router-link :to="`/finanzas/movimientos?project_id=${project.id}`">{{ costs.count }} {{ costs.count === 1 ? 'movimiento' : 'movimientos' }}</router-link>
+                    Finanzas: <router-link :to="{ query: { view: 'finance' } }">{{ costs.count }} {{ costs.count === 1 ? 'movimiento' : 'movimientos' }}</router-link>
                     · gastos {{ formatMoney(costs.expense) }}<template v-if="costs.income"> · ingresos {{ formatMoney(costs.income) }}</template>
                     <template v-if="children.length"> (con subproyectos)</template>
                 </p>
@@ -43,14 +43,16 @@
             <button :class="{ active: view === 'board' }" @click="setView('board')">Tablero</button>
             <button :class="{ active: view === 'table' }" @click="setView('table')">Tabla</button>
             <button :class="{ active: view === 'phases' }" @click="setView('phases')">Fases</button>
+            <button :class="{ active: view === 'finance' }" @click="setView('finance')">Finanzas</button>
             <span class="spacer" />
             <label v-if="view === 'table' && children.length" class="inline"> <input type="checkbox" v-model="includeChildren" /> Incluir subproyectos </label>
-            <button v-if="view !== 'phases'" class="primary" @click="taskModal = {}">+ Tarea</button>
+            <button v-if="view !== 'phases' && view !== 'finance'" class="primary" @click="taskModal = {}">+ Tarea</button>
         </div>
 
         <BoardView v-if="view === 'board'" :phases="phases" :tasks="tasks" @open="openTask" @add="f => (taskModal = { phaseId: f })" @move="moveTask" />
         <TableView v-else-if="view === 'table'" :phases="phases" :tasks="tasks" :show-project="includeChildren" @open="openTask" />
-        <PhasesSettings v-else :project-id="pid" :phases="phases" :tasks="tasks" @changed="reloadAll" />
+        <PhasesSettings v-else-if="view === 'phases'" :project-id="pid" :phases="phases" :tasks="tasks" @changed="reloadAll" />
+        <ProjectFinance v-else :project-id="pid" :with-children="children.length > 0" />
 
         <TaskModal v-if="taskModal" :task="taskModal.task" :phase-id="taskModal.phaseId" :phases="phases" :project-id="pid" @close="taskModal = null" @saved="reloadTasks" @deleted="reloadTasks" />
         <ProjectForm v-if="editing" :project="project" @close="editing = false" @saved="saved" />
@@ -63,10 +65,11 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api.js';
 import { formatMoney } from '../money.js';
-import { STATUS, store } from '../store.js';
+import { STATUS, finance, store } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
 import BoardView from '../components/BoardView.vue';
 import TableView from '../components/TableView.vue';
+import ProjectFinance from '../components/ProjectFinance.vue';
 import PhasesSettings from '../components/PhasesSettings.vue';
 import TaskModal from '../components/TaskModal.vue';
 import ProjectForm from '../components/ProjectForm.vue';
@@ -89,7 +92,7 @@ const { error: actionError, guard } = useGuard();
 const pid = computed(() => Number(props.id));
 const project = computed(() => store.byId(pid.value));
 const children = computed(() => store.children(pid.value));
-const view = computed(() => (['board', 'table', 'phases'].includes(route.query.view) ? route.query.view : 'board'));
+const view = computed(() => (['board', 'table', 'phases', 'finance'].includes(route.query.view) ? route.query.view : 'board'));
 const crumbs = computed(() => store.path(pid.value).slice(0, -1));
 const pct = computed(() => (project.value?.total_task_count ? Math.round((project.value.total_done_count / project.value.total_task_count) * 100) : 0));
 
@@ -213,7 +216,7 @@ const childCreated = p =>
 watch([includeChildren, view], () => guard(loadTasks));
 onMounted(load);
 // No es esencial para la vista: si falla, simplemente no se muestra la línea de finanzas.
-onMounted(() => api.projectCosts(pid.value).then(r => (costs.value = r)).catch(() => {}));
+watch([pid, () => finance.version], () => api.projectCosts(pid.value).then(r => (costs.value = r)).catch(() => {}), { immediate: true });
 </script>
 
 <style scoped lang="scss">

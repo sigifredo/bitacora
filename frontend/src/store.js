@@ -28,10 +28,10 @@ export const finance = reactive({
     recurring: [],
     goals: [],
     version: 0,
-    /** Formulario global de movimiento: `null` cerrado; `{ accountId }` abierto (con la cuenta sugerida, si hay). */
+    /** Formulario global de movimiento: `null` cerrado; `{ accountId, projectId }` abierto (con la cuenta y el proyecto sugeridos, si hay). */
     composer: null,
-    compose(accountId = null) {
-        this.composer = { accountId };
+    compose(accountId = null, projectId = null) {
+        this.composer = { accountId, projectId };
     },
     async refresh() {
         [this.accounts, this.categories, this.recurring, this.goals] = await Promise.all([api.financeAccounts(), api.financeCategories(), api.recurring(), api.goals()]);

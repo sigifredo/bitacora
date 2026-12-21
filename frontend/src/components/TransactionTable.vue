@@ -64,7 +64,7 @@ import { formatMoney } from '../money.js';
 import { TX_TYPE, finance } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
 
-const props = defineProps({ accountId: { type: Number, default: null }, projectId: { type: Number, default: null } });
+const props = defineProps({ accountId: { type: Number, default: null }, projectId: { type: Number, default: null }, includeChildren: Boolean });
 const PAGE = 100;
 
 const filters = reactive({ q: '', account_id: '', type: '', category_id: '', from: '', to: '' });
@@ -83,7 +83,7 @@ function load(more = false) {
     const mine = ++seq;
     loading.value = true;
     return guard(async () => {
-        const r = await api.transactions({ ...filters, account_id: props.accountId ?? filters.account_id, project_id: props.projectId, limit: PAGE, offset: more ? items.value.length : 0 });
+        const r = await api.transactions({ ...filters, account_id: props.accountId ?? filters.account_id, project_id: props.projectId, include_children: props.projectId && props.includeChildren ? 1 : null, limit: PAGE, offset: more ? items.value.length : 0 });
         if (mine !== seq) return;
         items.value = more ? [...items.value, ...r.items] : r.items;
         total.value = r.total;

@@ -106,10 +106,11 @@ import ColumnChart from '../components/charts/ColumnChart.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import Sparkline from '../components/charts/Sparkline.vue';
 import { api } from '../api.js';
-import { addDays, currentMonth, daysUntil, isOverdue as overdue, monthLabel, monthShort, shiftMonth, today } from '../dates.js';
+import { addDays, currentMonth, isOverdue as overdue, monthLabel, monthShort, relativeDay as whenText, shiftMonth, today } from '../dates.js';
 import { formatMoney } from '../money.js';
 import { finance, store } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
+import { useUpcomingPayments } from '../composables/useUpcomingPayments.js';
 
 const month = currentMonth();
 const todayStr = today();
@@ -117,7 +118,7 @@ const flow = ref(null);
 const worth = ref(null);
 const budget = ref(null);
 const cards = ref([]);
-const loans = ref([]); // próxima cuota de cada préstamo con tabla de amortización
+const payments = useUpcomingPayments();
 const tasks = ref([]);
 const { error, guard } = useGuard();
 
@@ -133,11 +134,7 @@ async function load() {
                   api.reportCashflow(first, month).then(r => (flow.value = r)),
                   api.reportNetworth(first, month).then(r => (worth.value = r)),
                   api.budgets(month).then(r => (budget.value = r)),
-                  Promise.all(
-                      finance.activeAccounts
-                          .filter(a => a.type === 'loan')
-                          .map(a => api.loanSchedule(a.id).then(s => ({ account: a, next: s.next, total: s.rows.length })).catch(() => null))
-                  ).then(r => (loans.value = r.filter(l => l?.next))),
+                  payments.load(),
                   Promise.all(finance.activeAccounts.filter(a => a.type === 'credit_card').map(async account => ({ account, status: await api.accountCard(account.id, todayStr) }))).then(r => (cards.value = r)),
               ]
             : []),
@@ -165,20 +162,7 @@ const budgetRows = computed(() =>
         .slice(0, 5)
 );
 
-// Recurrentes y cuotas de préstamos que vencen en la semana (o ya vencieron), en un solo orden.
-const upcoming = computed(() => {
-    const limit = addDays(todayStr, 7);
-    const items = [
-        ...finance.recurring
-            .filter(r => !r.finished && r.next_date <= limit)
-            .map(r => ({ key: `r${r.id}`, date: r.next_date, title: recurringTitle(r), amount: r.amount, income: r.type === 'income', to: null })),
-        ...loans.value
-            .filter(l => l.next.date <= limit)
-            .map(l => ({ key: `l${l.account.id}`, date: l.next.date, title: `Cuota ${l.next.n}/${l.total} · ${l.account.name}`, amount: l.next.payment, income: false, to: `/finanzas/cuentas/${l.account.id}` })),
-    ];
-    return items.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
-});
-const recurringTitle = r => (r.type === 'transfer' ? `Transferencia a ${r.to_account_name}` : r.payee || r.category_name || 'Sin nombre');
+const upcoming = computed(() => payments.items.value.slice(0, 6));
 const goals = computed(() => finance.goals.filter(g => g.remaining > 0).sort((a, b) => b.percent - a.percent).slice(0, 4));
 
 const dueTasks = computed(() => {
@@ -186,13 +170,6 @@ const dueTasks = computed(() => {
     return tasks.value.filter(t => t.due_date && t.due_date <= limit).sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 6);
 });
 const projects = computed(() => store.children(null).filter(p => p.status === 'active' && p.total_task_count > 0).slice(0, 6));
-
-function whenText(date) {
-    const d = daysUntil(date);
-    if (d === 0) return 'hoy';
-    if (d === 1) return 'mañana';
-    return d > 0 ? `en ${d} días` : `hace ${-d} ${d === -1 ? 'día' : 'días'}`;
-}
 </script>
 
 <style scoped lang="scss">

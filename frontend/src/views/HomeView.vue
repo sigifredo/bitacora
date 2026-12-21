@@ -1,6 +1,16 @@
 <template>
     <h1>Tareas pendientes</h1>
     <p v-if="error" class="error">{{ error }}</p>
+    <section v-if="payments.items.value.length" class="payments">
+        <h2>Pagos por registrar</h2>
+        <ul>
+            <li v-for="p in payments.items.value" :key="p.key">
+                <span class="when" :class="{ late: p.date <= todayStr }">{{ relativeDay(p.date) }}</span>
+                <router-link :to="p.to" class="what">{{ p.title }}</router-link>
+                <span class="amount" :class="{ pos: p.income }">{{ p.income ? '' : '−' }}{{ formatMoney(p.amount) }}</span>
+            </li>
+        </ul>
+    </section>
     <div class="toolbar">
         <input v-model="search" placeholder="Buscar tarea…" />
         <select v-model="filterProject">
@@ -58,11 +68,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
-import { PRIORITY, STATUS, auth, store } from '../store.js';
+import { computed, onMounted, ref, watch } from 'vue';
+import { PRIORITY, STATUS, auth, finance, store } from '../store.js';
 import { api } from '../api.js';
-import { isOverdue as overdue } from '../dates.js';
+import { isOverdue as overdue, relativeDay, today } from '../dates.js';
+import { formatMoney } from '../money.js';
 import { useGuard } from '../composables/useGuard.js';
+import { useUpcomingPayments } from '../composables/useUpcomingPayments.js';
 import { TASK_SORTERS, compare, useTaskTable } from '../composables/useTaskTable.js';
 import TaskModal from '../components/TaskModal.vue';
 
@@ -105,6 +117,11 @@ async function load() {
 }
 onMounted(() => guard(load));
 
+// Recurrentes y cuotas de préstamos vencidos o de la semana, junto a las tareas (solo si el usuario usa finanzas).
+const payments = useUpcomingPayments();
+const todayStr = today();
+watch(() => finance.version, () => payments.load().catch(() => {}), { immediate: true });
+
 // El modal necesita las fases del proyecto de la tarea (cada proyecto tiene las suyas).
 const open = t =>
     guard(async () => {
@@ -131,6 +148,39 @@ const pct = p => (p.total_task_count ? Math.round((p.total_done_count / p.total_
 
 <style scoped lang="scss">
 @use '../styles/tokens' as *;
+
+.payments {
+    @include panel(var(--radius-panel));
+    padding: var(--s-4) var(--s-5);
+    margin-bottom: var(--s-4);
+
+    h2 {
+        margin: 0 0 var(--s-3);
+        font-size: 15px;
+    }
+    ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: var(--s-2);
+    }
+    li {
+        display: grid;
+        grid-template-columns: 100px 1fr auto;
+        align-items: baseline;
+        gap: var(--s-2);
+    }
+    .when {
+        color: var(--muted);
+        font-size: 12px;
+
+        &.late {
+            color: var(--danger);
+            font-weight: 600;
+        }
+    }
+}
 
 .grid td.overdue {
     color: var(--danger);
