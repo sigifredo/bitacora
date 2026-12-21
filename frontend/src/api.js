@@ -90,6 +90,7 @@ export const api = {
     updateGoal: (id, data) => request('PUT', `/api/finance/goals/${id}`, data),
     deleteGoal: id => request('DELETE', `/api/finance/goals/${id}`),
 
+    upcoming: () => request('GET', `/api/finance/upcoming?today=${today()}`),
     loanSchedule: id => request('GET', `/api/finance/accounts/${id}/schedule`),
     payLoan: (id, data) => request('POST', `/api/finance/accounts/${id}/payment`, data),
     valuations: (id, today) => request('GET', `/api/finance/accounts/${id}/valuations?today=${today}`),

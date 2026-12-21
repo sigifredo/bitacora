@@ -117,8 +117,8 @@ const todayStr = today();
 const flow = ref(null);
 const worth = ref(null);
 const budget = ref(null);
-const cards = ref([]);
 const payments = useUpcomingPayments();
+const cards = payments.cards; // se piden junto con las cuotas, en una sola petición
 const tasks = ref([]);
 const { error, guard } = useGuard();
 
@@ -135,7 +135,6 @@ async function load() {
                   api.reportNetworth(first, month).then(r => (worth.value = r)),
                   api.budgets(month).then(r => (budget.value = r)),
                   payments.load(),
-                  Promise.all(finance.activeAccounts.filter(a => a.type === 'credit_card').map(async account => ({ account, status: await api.accountCard(account.id, todayStr) }))).then(r => (cards.value = r)),
               ]
             : []),
     ];

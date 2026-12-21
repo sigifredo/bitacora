@@ -7,18 +7,17 @@ const recurringTitle = r => (r.type === 'transfer' ? `Transferencia a ${r.to_acc
 
 /**
  * Pagos que ya vencieron o vencen en `days` días: recurrentes por registrar y la próxima cuota de cada préstamo.
- * Las cuotas se piden a la API (`load`); los recurrentes salen de `finance`. `items` viene ordenado por fecha.
+ * Las cuotas y el estado de las tarjetas llegan en una sola petición a la API (`load`); los recurrentes salen de `finance`.
+ * `items` viene ordenado por fecha.
  */
 export function useUpcomingPayments(days = 7) {
     const loans = ref([]); // { account, next, total } de cada préstamo con cuota pendiente
+    const cards = ref([]); // { account, status } de cada tarjeta de crédito, con el estado que devuelve la API
 
     async function load() {
-        const all = await Promise.all(
-            finance.activeAccounts
-                .filter(a => a.type === 'loan')
-                .map(a => api.loanSchedule(a.id).then(s => ({ account: a, next: s.next, total: s.rows.length })).catch(() => null))
-        );
-        loans.value = all.filter(l => l?.next);
+        const r = await api.upcoming();
+        loans.value = r.loans.map(l => ({ account: finance.account(l.account_id), next: l.next, total: l.total })).filter(l => l.account);
+        cards.value = r.cards.map(({ account_id, ...status }) => ({ account: finance.account(account_id), status })).filter(c => c.account);
     }
 
     const items = computed(() => {
@@ -33,5 +32,5 @@ export function useUpcomingPayments(days = 7) {
         ].sort((a, b) => a.date.localeCompare(b.date));
     });
 
-    return { items, load };
+    return { items, cards, load };
 }
