@@ -105,6 +105,16 @@ final class ProjectController
         Db::run('DELETE FROM projects WHERE id = ?', [(int) $p['id']]);
     }
 
+    /** Ids del proyecto y de todos sus descendientes (el propio proyecto siempre va primero, aunque no exista). */
+    public static function subtreeIds(int $id): array
+    {
+        $ids = array_map('intval', array_column(Db::all(
+            'WITH RECURSIVE tree (id) AS (SELECT id FROM projects WHERE id = ? UNION ALL SELECT c.id FROM projects c JOIN tree ON c.parent_id = tree.id) SELECT id FROM tree',
+            [$id]
+        ), 'id'));
+        return $ids ?: [$id];
+    }
+
     public static function find(int $id): array
     {
         $row = Db::one(self::select(true), [$id, $id]);

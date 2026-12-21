@@ -16,7 +16,7 @@ final class TransactionController
         LEFT JOIN fi_accounts pa ON pa.id = pt.account_id';
 
     /**
-     * Filtros de la cadena de consulta: `account_id`, `category_id`, `project_id`, `type` (expense|income|transfer), `from`, `to`,
+     * Filtros de la cadena de consulta: `account_id`, `category_id`, `project_id` (con `include_children=1`, también sus subproyectos), `type` (expense|income|transfer), `from`, `to`,
      * `q` (beneficiario o nota), `limit` y `offset`. Devuelve `items` (más recientes primero), `total` y, sin contar transferencias,
      * `income` y `expense` de todo el conjunto filtrado.
      */
@@ -123,7 +123,7 @@ final class TransactionController
     {
         $where = ['t.user_id = ?'];
         $params = [Finance::userId()];
-        foreach (['account_id' => 't.account_id', 'category_id' => 't.category_id', 'project_id' => 't.project_id'] as $key => $column) {
+        foreach (['account_id' => 't.account_id', 'category_id' => 't.category_id'] as $key => $column) {
             $v = Router::query($key);
             if ($v !== null && $v !== '') {
                 if (!ctype_digit($v)) {
@@ -132,6 +132,16 @@ final class TransactionController
                 $where[] = "$column = ?";
                 $params[] = (int) $v;
             }
+        }
+        $project = Router::query('project_id');
+        if ($project !== null && $project !== '') {
+            if (!ctype_digit($project)) {
+                throw new HttpError(422, "El parámetro 'project_id' es inválido");
+            }
+            // Con `include_children=1` entran también los subproyectos; sigue siendo solo lo registrado por el usuario.
+            $ids = Router::query('include_children') ? ProjectController::subtreeIds((int) $project) : [(int) $project];
+            $where[] = 't.project_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+            array_push($params, ...$ids);
         }
         foreach (['from' => '>=', 'to' => '<='] as $key => $op) {
             $date = Validate::date([$key => Router::query($key)], $key);

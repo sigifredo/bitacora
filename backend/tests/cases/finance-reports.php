@@ -83,5 +83,11 @@ return [
         Suite::status(404, $c->get('/api/finance/projects/99999999/costs'), 'proyecto inexistente');
         $filtered = $c->get("/api/finance/transactions?project_id={$parent['id']}")['body'];
         Suite::same(2, $filtered['total'], 'el filtro de movimientos por proyecto');
+        $deep = $c->get("/api/finance/transactions?project_id={$parent['id']}&include_children=1")['body'];
+        Suite::same([3, 40000 + 15000, 5000], [$deep['total'], -$deep['expense'], $deep['income']], 'el filtro con subproyectos y sus totales');
+        Suite::same(1, $c->get("/api/finance/transactions?project_id={$child['id']}&include_children=1")['body']['total'], 'un subproyecto sin hijos solo trae lo suyo');
+        Suite::same(1, $other->get("/api/finance/transactions?project_id={$parent['id']}&include_children=1")['body']['total'], 'el otro usuario solo ve su propio movimiento');
+        Suite::status(422, $c->get('/api/finance/transactions?project_id=abc'), 'id inválido');
+        Suite::same(0, $c->get('/api/finance/transactions?project_id=99999999&include_children=1')['body']['total'], 'proyecto inexistente: sin movimientos');
     },
 ];

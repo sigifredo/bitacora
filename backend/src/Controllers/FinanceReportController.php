@@ -133,13 +133,7 @@ final class FinanceReportController
     {
         $id = (int) $p['id'];
         ProjectController::find($id);
-        $ids = [$id];
-        if (Router::query('include_children')) {
-            $ids = array_map('intval', array_column(Db::all(
-                'WITH RECURSIVE tree (id) AS (SELECT id FROM projects WHERE id = ? UNION ALL SELECT c.id FROM projects c JOIN tree ON c.parent_id = tree.id) SELECT id FROM tree',
-                [$id]
-            ), 'id'));
-        }
+        $ids = Router::query('include_children') ? ProjectController::subtreeIds($id) : [$id];
         $in = implode(',', array_fill(0, count($ids), '?'));
         $row = Db::one(
             "SELECT COUNT(*) AS n, COALESCE(-SUM(CASE WHEN amount < 0 THEN amount END), 0) AS expense, COALESCE(SUM(CASE WHEN amount > 0 THEN amount END), 0) AS income
