@@ -3,7 +3,7 @@
 Cambios relevantes del backend y el frontend (comparten versión). La app de Android tiene su propio registro en [`android/CHANGELOG.md`](android/CHANGELOG.md).
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); la versión vigente está en `backend/VERSION`.
 
-## [Sin publicar]
+## [0.11.0] - 2026-12-21
 
 ### Añadido
 
@@ -30,7 +30,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ### Notas de actualización
 
-- Sin cambios de esquema. Añadir `APP_TIMEZONE=America/Bogota` al `.env` es opcional (es el valor por defecto). Al subir el backend hay que subir también el nuevo `src/bootstrap.php`, `HttpError.php`, `Router.php` y `Validate.php` y borrar `src/Http.php`.
+- Sin cambios de esquema respecto a 0.10.0. Una base que viene de 0.9.0 o anterior no tiene las siete tablas `fi_*` del módulo de finanzas: se crean importando el bloque «Finanzas personales» del final de `schema.sql`, o se carga el esquema completo en una base vacía.
+- Añadir `APP_TIMEZONE=America/Bogota` al `.env` es opcional (es el valor por defecto). Al subir el backend hay que subir también los archivos nuevos de `src/` (`bootstrap.php`, `HttpError.php`, `Router.php`, `Validate.php` y `Controllers/UpcomingController.php`), borrar `src/Http.php` y reemplazar `public/.htaccess` (ahora fija la caché de `assets/` e `index.html`).
 
 ## [0.10.0] - 2026-12-21
 

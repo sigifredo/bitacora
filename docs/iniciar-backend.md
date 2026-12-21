@@ -142,7 +142,7 @@ curl -s http://localhost/bitacora_backend/api/version                 # con rees
 curl -s http://localhost/bitacora_backend/index.php/api/version       # sin reescritura; si esta funciona y la anterior no, falta AllowOverride o mod_rewrite
 ```
 
-Ambas deben devolver la versión del backend (`{"version":"0.10.0"}`). Los errores de PHP y de Apache están en `sudo tail -f /var/log/apache2/error.log`. Tras cambiar `.env` no hace falta reiniciar: se lee en cada petición. Tras cambiar el código tampoco: PHP lo recarga solo.
+Ambas deben devolver la versión del backend (`{"version":"0.11.0"}`). Los errores de PHP y de Apache están en `sudo tail -f /var/log/apache2/error.log`. Tras cambiar `.env` no hace falta reiniciar: se lee en cada petición. Tras cambiar el código tampoco: PHP lo recarga solo.
 
 ### 6.6. Frontend en desarrollo
 
