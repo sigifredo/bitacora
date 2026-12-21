@@ -3,6 +3,24 @@
 Cambios relevantes del backend y el frontend (comparten versión). La app de Android tiene su propio registro en [`android/CHANGELOG.md`](android/CHANGELOG.md).
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); la versión vigente está en `backend/VERSION`.
 
+## [0.12.0] - 2026-12-21
+
+### Añadido
+
+- Tablero de inicio (`/`) con el patrimonio neto y su tendencia de 6 meses, ingresos y gastos de los últimos 6 meses, el presupuesto del mes (las 5 categorías más cerca de agotarse), próximos pagos y recurrentes por registrar, tarjetas de crédito con lo que falta por pagar, tareas vencidas o de los próximos 7 días y el progreso de los proyectos activos. Sin cuentas, invita a crear la primera.
+- Reportes (`/finanzas/reportes`) con un periodo de 3, 6, 12 o 24 meses que filtra todo: ingresos y gastos por mes, patrimonio neto al cierre de cada mes y gasto por categoría (con sus subcategorías desplegables). Cada gráfico tiene tooltip, navegación con teclado y vista de tabla.
+- En la ficha de un proyecto, una línea con lo que registraste en finanzas contra él y sus subproyectos, con enlace a esos movimientos (`/finanzas/movimientos?project_id=N`).
+- Rutas `GET /api/finance/reports/cashflow`, `/reports/categories`, `/reports/networth` y `/api/finance/projects/{id}/costs`.
+
+### Cambiado
+
+- Las tareas pendientes pasan de `/` a `/pendientes`; «Inicio» es ahora el tablero.
+- El sistema de diseño incorpora los colores de gráficos (`--chart-income`, `--chart-expense`, `--chart-net`) y las reglas de «Gráficos».
+
+### Notas de actualización
+
+- Sin cambios de esquema. La app de Android no cambia.
+
 ## [0.11.0] - 2026-12-21
 
 ### Añadido
