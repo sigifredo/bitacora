@@ -101,8 +101,31 @@ final class ProjectController
 
     public static function destroy(array $p): void
     {
-        self::find((int) $p['id']);
-        Db::run('DELETE FROM projects WHERE id = ?', [(int) $p['id']]);
+        $id = (int) $p['id'];
+        self::find($id);
+        // Por defecto los movimientos del usuario atribuidos al proyecto (y sus subproyectos) se conservan sin proyecto (ON DELETE SET NULL);
+        // con `?finance=delete` se eliminan también, solo los del usuario actual y con la otra pata de cada transferencia.
+        if (Router::query('finance') === 'delete') {
+            $ids = self::subtreeIds($id);
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            Db::transaction(function () use ($id, $ids, $in) {
+                $rows = Db::all("SELECT id, transfer_peer_id FROM fi_transactions WHERE user_id = ? AND project_id IN ($in)", [Finance::userId(), ...$ids]);
+                $del = [];
+                foreach ($rows as $r) {
+                    $del[(int) $r['id']] = true;
+                    if ($r['transfer_peer_id'] !== null) {
+                        $del[(int) $r['transfer_peer_id']] = true;
+                    }
+                }
+                if ($del) {
+                    $keys = array_keys($del);
+                    Db::run('DELETE FROM fi_transactions WHERE user_id = ? AND id IN (' . implode(',', array_fill(0, count($keys), '?')) . ')', [Finance::userId(), ...$keys]);
+                }
+                Db::run('DELETE FROM projects WHERE id = ?', [$id]);
+            });
+            return;
+        }
+        Db::run('DELETE FROM projects WHERE id = ?', [$id]);
     }
 
     /** Ids del proyecto y de todos sus descendientes (el propio proyecto siempre va primero, aunque no exista). */

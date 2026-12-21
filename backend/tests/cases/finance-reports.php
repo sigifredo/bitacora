@@ -90,4 +90,24 @@ return [
         Suite::status(422, $c->get('/api/finance/transactions?project_id=abc'), 'id inválido');
         Suite::same(0, $c->get('/api/finance/transactions?project_id=99999999&include_children=1')['body']['total'], 'proyecto inexistente: sin movimientos');
     },
+    'borrar un proyecto: conserva los movimientos sin proyecto o los elimina solo si se pide, y nunca toca los ajenos' => function () {
+        $c = Suite::member();
+        $other = Suite::member();
+        $keep = Suite::project(Suite::client());
+        $drop = Suite::project(Suite::client());
+        $child = Suite::project(Suite::client(), $drop['id']);
+        $a = Suite::account($c);
+        $b = Suite::account($other);
+        Suite::transaction($c, $a['id'], ['amount' => 1000, 'project_id' => $keep['id']]);
+        Suite::transaction($c, $a['id'], ['amount' => 2000, 'project_id' => $drop['id']]);
+        Suite::transaction($c, $a['id'], ['amount' => 3000, 'project_id' => $child['id']]);
+        Suite::transaction($other, $b['id'], ['amount' => 9000, 'project_id' => $drop['id']]);
+        $before = $c->get("/api/finance/accounts/{$a['id']}")['body']['balance'];
+        Suite::status(200, $c->delete("/api/projects/{$keep['id']}"), 'sin finance=delete');
+        Suite::same($before, $c->get("/api/finance/accounts/{$a['id']}")['body']['balance'], 'el saldo no cambia al borrar el proyecto');
+        Suite::same(3, $c->get('/api/finance/transactions')['body']['total'], 'los movimientos se conservan');
+        Suite::status(200, $c->delete("/api/projects/{$drop['id']}?finance=delete"), 'con finance=delete');
+        Suite::same(1, $c->get('/api/finance/transactions')['body']['total'], 'se eliminan los del proyecto y su subproyecto');
+        Suite::same(1, $other->get('/api/finance/transactions')['body']['total'], 'los del otro usuario siguen');
+    },
 ];

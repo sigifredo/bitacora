@@ -194,8 +194,14 @@ const removeProject = () =>
     guard(async () => {
         const n = store.projects.filter(p => store.path(p.id).some(a => a.id === pid.value)).length;
         if (!confirm(`¿Eliminar «${project.value.name}»${n > 1 ? ` y sus ${n - 1} subproyectos` : ''}, con todas sus tareas?`)) return;
+        // Los movimientos propios atribuidos al proyecto (con subproyectos) se conservan sin proyecto o se eliminan, a elección.
+        const { count } = await api.projectCosts(pid.value);
+        const withFinance =
+            count > 0 &&
+            confirm(`Tienes ${count} movimiento${count > 1 ? 's' : ''} de finanzas atribuido${count > 1 ? 's' : ''} a este proyecto.\n\nAceptar: eliminarlos también (cambia los saldos de tus cuentas).\nCancelar: conservarlos sin proyecto.`);
         const parentId = project.value.parent_id; // tras refrescar, el proyecto ya no está en el store
-        await api.deleteProject(pid.value);
+        await api.deleteProject(pid.value, withFinance);
+        if (count > 0) finance.changed();
         await store.refresh();
         router.push(parentId ? `/projects/${parentId}` : '/');
     });

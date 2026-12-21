@@ -39,7 +39,7 @@ export const api = {
     project: (id) => request('GET', `/api/projects/${id}`),
     createProject: (data) => request('POST', '/api/projects', data),
     updateProject: (id, data) => request('PUT', `/api/projects/${id}`, data),
-    deleteProject: (id) => request('DELETE', `/api/projects/${id}`),
+    deleteProject: (id, deleteFinance = false) => request('DELETE', `/api/projects/${id}${deleteFinance ? '?finance=delete' : ''}`),
 
     phases: (pid) => request('GET', `/api/projects/${pid}/phases`),
     createPhase: (pid, data) => request('POST', `/api/projects/${pid}/phases`, data),
