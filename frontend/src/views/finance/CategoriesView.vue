@@ -3,7 +3,6 @@
         <h1>Categorías</h1>
         <div class="actions"><button class="primary" @click="edit({ kind: 'expense' })">+ Categoría</button></div>
     </header>
-    <p v-if="error" class="error">{{ error }}</p>
     <section v-for="k in kinds" :key="k.kind" class="group">
         <h2>{{ k.label }}</h2>
         <ul class="cats">
@@ -70,7 +69,6 @@ const kinds = [
 ];
 const editing = ref(null);
 const form = reactive({ name: '', kind: 'expense', color: '#64748b', parent_id: null, is_archived: false, rollover: false });
-const { error, guard } = useGuard();
 const { error: formError, guard: formGuard } = useGuard();
 
 const parents = kind => finance.categories.filter(c => c.kind === kind && c.parent_id === null);
