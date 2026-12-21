@@ -46,7 +46,7 @@ Desde la raíz del repositorio:
 cp backend/.env.example backend/.env
 ```
 
-Edita `backend/.env` y pon `DB_PASS` con la contraseña del paso anterior. `DB_HOST`, `DB_PORT`, `DB_NAME` y `DB_USER` ya traen los valores por defecto (`127.0.0.1`, `3306`, `bitacora_db`, `bitacora`). Opcionales: `SESSION_LIFETIME`, `LOGIN_MAX_PER_LOGIN` y `LOGIN_MAX_PER_IP`. El archivo `.env` está fuera de git.
+Edita `backend/.env` y pon `DB_PASS` con la contraseña del paso anterior. `DB_HOST`, `DB_PORT`, `DB_NAME` y `DB_USER` ya traen los valores por defecto (`127.0.0.1`, `3306`, `bitacora_db`, `bitacora`). Opcionales: `SESSION_LIFETIME`, `LOGIN_MAX_PER_LOGIN`, `LOGIN_MAX_PER_IP` y `APP_TIMEZONE` (por defecto `America/Bogota`). El archivo `.env` está fuera de git.
 
 ## 4. Cargar el esquema
 

@@ -2,13 +2,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-foreach (['Db', 'Http', 'Auth', 'Controllers/UserController', 'Controllers/ProjectController', 'Controllers/PhaseController', 'Controllers/TaskController',
-    'Finance', 'Controllers/AccountController', 'Controllers/CategoryController', 'Controllers/TransactionController',
-    'Controllers/BudgetController', 'Controllers/RecurringController', 'Controllers/FinanceReportController',
-    'Loan', 'Controllers/LoanController', 'Controllers/GoalController', 'Controllers/ValuationController'] as $f) {
-    require_once "$root/src/$f.php";
-}
-Db::loadEnvFile("$root/.env");
+require_once "$root/src/bootstrap.php";
 
 // Servidor embebido: dejar pasar archivos estáticos que existan.
 if (PHP_SAPI === 'cli-server') {

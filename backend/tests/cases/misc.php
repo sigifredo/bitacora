@@ -62,4 +62,41 @@ return [
         Suite::true(str_contains($out, 'Ya existe'), "mensaje claro: $out");
         Suite::true(!preg_match('/PDOException|Stack trace/', $out), "sin traza: $out");
     },
+    'zona horaria: las fechas por defecto del servidor siguen APP_TIMEZONE' => function () {
+        // Dos zonas con más de un día de diferencia: si el servidor usara la del sistema, una de las dos fallaría.
+        foreach (['Pacific/Kiritimati', 'Pacific/Pago_Pago'] as $zone) {
+            $port = Env::freePort();
+            $proc = Env::startServer(dirname(__DIR__, 2), $port, Db::env('DB_NAME'), null, ['APP_TIMEZONE' => $zone]);
+            try {
+                $c = new Client("http://127.0.0.1:$port");
+                Suite::status(200, $c->post('/api/auth/login', Suite::$admin));
+                $loan = Suite::account($c, ['type' => 'loan', 'principal' => 12000000, 'rate_ea' => 0, 'term_months' => 12, 'start_date' => '2026-01-15', 'opening_balance' => -12000000]);
+                $bank = Suite::account($c, ['opening_balance' => 50000000]);
+                Suite::status(200, $c->post("/api/finance/accounts/{$loan['id']}/payment", ['from_account_id' => $bank['id']]), "pago sin fecha en $zone");
+                $items = $c->get("/api/finance/transactions?account_id={$bank['id']}")['body']['items'];
+                Suite::same((new DateTimeImmutable('now', new DateTimeZone($zone)))->format('Y-m-d'), $items[0]['date'], "la fecha por defecto es la de $zone");
+            } finally {
+                proc_terminate($proc);
+            }
+        }
+    },
+    'zona horaria: por defecto es America/Bogota y una zona inválida se ignora' => function () {
+        Suite::same(Db::env('APP_TIMEZONE', 'America/Bogota'), date_default_timezone_get(), 'zona del proceso de pruebas');
+        $port = Env::freePort();
+        $proc = Env::startServer(dirname(__DIR__, 2), $port, Db::env('DB_NAME'), null, ['APP_TIMEZONE' => 'No/Existe']);
+        try {
+            $c = new Client("http://127.0.0.1:$port");
+            Suite::status(200, $c->post('/api/auth/login', Suite::$admin));
+            Suite::same((new DateTimeImmutable('now', new DateTimeZone('America/Bogota')))->format('Y-m'), $c->get('/api/finance/budgets')['body']['month'], 'mes actual en la zona por defecto');
+        } finally {
+            proc_terminate($proc);
+        }
+    },
+    'http: un método no permitido responde 405 con la cabecera Allow' => function () {
+        $c = Suite::client();
+        $r = $c->request('PATCH', '/api/projects');
+        Suite::status(405, $r);
+        Suite::true(preg_match('/^Allow: .*GET.*POST/mi', $r['headers']) === 1, 'Allow lista los métodos de la ruta');
+        Suite::status(404, $c->get('/api/no-existe'), 'una ruta desconocida sigue siendo 404');
+    },
 ];

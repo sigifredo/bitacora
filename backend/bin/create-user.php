@@ -3,9 +3,7 @@ declare(strict_types=1);
 
 // Uso: php bin/create-user.php <usuario> <email> <nombre completo> [admin|member] [contraseña]
 // Sin contraseña se genera una aleatoria y se imprime una sola vez.
-require_once __DIR__ . '/../src/Db.php';
-require_once __DIR__ . '/../src/Auth.php';
-Db::loadEnvFile(__DIR__ . '/../.env');
+require_once __DIR__ . '/../src/bootstrap.php';
 
 [, $username, $email, $name] = $argv + [null, null, null, null];
 $username = strtolower((string) $username);

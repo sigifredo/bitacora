@@ -1,77 +1,6 @@
 <?php
 declare(strict_types=1);
 
-final class HttpError extends RuntimeException
-{
-    public function __construct(public readonly int $status, string $message, public readonly array $details = [])
-    {
-        parent::__construct($message);
-    }
-}
-
-final class Router
-{
-    /** Tamaño máximo del cuerpo de una petición (bytes); una descripción de 65 000 emojis escapada como JSON ocupa unos 780 KB. */
-    private const MAX_BODY = 2_097_152;
-
-    /** @var array<int, array{string, string, callable}> */
-    private array $routes = [];
-
-    public function add(string $method, string $pattern, callable $handler): void
-    {
-        $regex = '#^' . preg_replace('#\{(\w+)\}#', '(?P<$1>[^/]+)', $pattern) . '$#';
-        $this->routes[] = [$method, $regex, $handler];
-    }
-
-    public function dispatch(string $method, string $path): void
-    {
-        $allowed = false;
-        foreach ($this->routes as [$m, $regex, $handler]) {
-            if (!preg_match($regex, $path, $matches)) {
-                continue;
-            }
-            if ($m !== $method) {
-                $allowed = true;
-                continue;
-            }
-            $params = array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY);
-            $result = $handler($params, self::body());
-            self::json($result === null ? ['ok' => true] : $result);
-            return;
-        }
-        throw new HttpError($allowed ? 405 : 404, $allowed ? 'Método no permitido' : 'Ruta no encontrada');
-    }
-
-    /** Parámetro de la cadena de consulta (`?clave=valor`), o null si no viene o no es un texto. */
-    public static function query(string $key): ?string
-    {
-        return isset($_GET[$key]) && is_string($_GET[$key]) ? $_GET[$key] : null;
-    }
-
-    public static function body(): array
-    {
-        $raw = file_get_contents('php://input', false, null, 0, self::MAX_BODY + 1);
-        if ($raw === false || $raw === '') {
-            return [];
-        }
-        if (strlen($raw) > self::MAX_BODY) {
-            throw new HttpError(413, 'Petición demasiado grande');
-        }
-        $data = json_decode($raw, true);
-        if (!is_array($data)) {
-            throw new HttpError(400, 'JSON inválido');
-        }
-        return $data;
-    }
-
-    public static function json(mixed $data, int $status = 200): void
-    {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    }
-}
-
 final class Validate
 {
     /** Texto recortado; el límite `$max` se mide en caracteres sobre el valor ya recortado. */
@@ -150,6 +79,22 @@ final class Validate
         }
         if (!is_int($v) || $v < $min || $v > $max) {
             throw new HttpError(422, "El campo '$key' debe ser un entero entre $min y $max");
+        }
+        return $v;
+    }
+
+    /** Id de una fila: entero JSON mayor que 0 (nunca texto, que `(int)` convertiría en 0). Ausente o null da null, salvo con `$required`. */
+    public static function id(array $in, string $key, bool $required = false): ?int
+    {
+        $v = $in[$key] ?? null;
+        if ($v === null) {
+            if ($required) {
+                throw new HttpError(422, "El campo '$key' es obligatorio");
+            }
+            return null;
+        }
+        if (!is_int($v) || $v < 1) {
+            throw new HttpError(422, "El campo '$key' es inválido");
         }
         return $v;
     }
