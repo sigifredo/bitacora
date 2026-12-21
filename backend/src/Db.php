@@ -91,8 +91,10 @@ final class Db
             $pdo->commit();
             return $result;
         } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
+            try {
                 $pdo->rollBack();
+            } catch (PDOException) {
+                // Sin transacción activa (un commit implícito o una conexión perdida): lo que importa es la excepción original.
             }
             throw $e;
         }
