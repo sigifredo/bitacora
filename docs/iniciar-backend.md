@@ -62,6 +62,8 @@ Si tu base ya tenía el esquema anterior a las finanzas (tablas `projects`, `pha
 sed -n '/^-- Finanzas personales/,$p' backend/database/schema.sql | mariadb -u bitacora -p bitacora_db
 ```
 
+Si cargaste el bloque de finanzas antes de la versión 0.11.0, a `fi_recurring` le falta la columna `anchor_day`; con la tabla vacía basta: `mariadb -u bitacora -p bitacora_db -e "ALTER TABLE fi_recurring ADD COLUMN anchor_day TINYINT UNSIGNED NOT NULL AFTER next_date;"`.
+
 Si no te importan los datos de desarrollo, es más simple borrar y recrear la base (`DROP DATABASE bitacora_db;` y repetir los pasos 2 y 4).
 
 ## 5. Crear el primer usuario administrador
