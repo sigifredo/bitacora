@@ -124,4 +124,42 @@ final class Validate
         }
         return $v;
     }
+
+    /** Importe en centavos: entero JSON (nunca decimal ni texto), con signo, de hasta 10^13 centavos en valor absoluto. */
+    public static function money(array $in, string $key, bool $allowNegative = true): int
+    {
+        $v = $in[$key] ?? null;
+        if (!is_int($v) || abs($v) > 10_000_000_000_000 || (!$allowNegative && $v < 0)) {
+            throw new HttpError(422, "El campo '$key' debe ser un importe entero en centavos");
+        }
+        return $v;
+    }
+
+    /** Importe opcional: ausente o null da null. */
+    public static function moneyOrNull(array $in, string $key): ?int
+    {
+        return ($in[$key] ?? null) === null ? null : self::money($in, $key);
+    }
+
+    /** Entero entre `$min` y `$max`; ausente o null da null. */
+    public static function int(array $in, string $key, int $min, int $max): ?int
+    {
+        $v = $in[$key] ?? null;
+        if ($v === null) {
+            return null;
+        }
+        if (!is_int($v) || $v < $min || $v > $max) {
+            throw new HttpError(422, "El campo '$key' debe ser un entero entre $min y $max");
+        }
+        return $v;
+    }
+
+    /** Mes `YYYY-MM`. */
+    public static function month(string $v, string $key = 'month'): string
+    {
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $v)) {
+            throw new HttpError(422, "El campo '$key' debe tener formato YYYY-MM");
+        }
+        return $v;
+    }
 }
