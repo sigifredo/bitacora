@@ -1,3 +1,5 @@
+import { today } from './dates.js';
+
 // Prefijo de despliegue ('' en la raíz, '/bitacora' en una carpeta). Lo fija VITE_BASE al compilar.
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -5,11 +7,17 @@ let unauthorizedHandler = () => { };
 export const onUnauthorized = (fn) => (unauthorizedHandler = fn);
 
 async function request(method, url, body) {
-    const res = await fetch(BASE + url, {
-        method,
-        headers: { 'X-Requested-With': 'fetch', ...(body ? { 'Content-Type': 'application/json' } : {}) },
-        body: body ? JSON.stringify(body) : undefined,
-    });
+    let res;
+    try {
+        res = await fetch(BASE + url, {
+            method,
+            headers: { 'X-Requested-With': 'fetch', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+            body: body ? JSON.stringify(body) : undefined,
+        });
+    } catch {
+        // Sin conexión, servidor caído o petición cancelada: el mensaje del navegador («Failed to fetch») no le sirve al usuario.
+        throw new Error('No se pudo conectar con el servidor');
+    }
     // El cuerpo se lee como texto: un fallo de servidor o de proxy suele ser HTML, no JSON.
     const text = await res.text();
     let data = null;
@@ -77,7 +85,7 @@ export const api = {
     setBudget: data => request('PUT', '/api/finance/budgets', data),
     copyBudgets: (from, to) => request('POST', '/api/finance/budgets/copy', { from, to }),
 
-    goals: () => request('GET', '/api/finance/goals'),
+    goals: () => request('GET', `/api/finance/goals?today=${today()}`),
     createGoal: data => request('POST', '/api/finance/goals', data),
     updateGoal: (id, data) => request('PUT', `/api/finance/goals/${id}`, data),
     deleteGoal: id => request('DELETE', `/api/finance/goals/${id}`),
