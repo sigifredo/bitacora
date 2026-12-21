@@ -20,13 +20,14 @@
             <router-link to="/finanzas/movimientos" active-class="active" class="nav-link">Movimientos</router-link>
             <router-link to="/finanzas/presupuesto" active-class="active" class="nav-link">Presupuesto</router-link>
             <router-link to="/finanzas/reportes" active-class="active" class="nav-link">Reportes</router-link>
+            <router-link to="/finanzas/metas" active-class="active" class="nav-link">Metas</router-link>
             <router-link to="/finanzas/recurrentes" active-class="active" class="nav-link">
                 Recurrentes <span v-if="finance.dueRecurring.length" class="due-count" :title="`${finance.dueRecurring.length} por registrar`">{{ finance.dueRecurring.length }}</span>
             </router-link>
             <router-link to="/finanzas/categorias" active-class="active" class="nav-link">Categorías</router-link>
             <router-link v-for="a in finance.activeAccounts" :key="a.id" :to="`/finanzas/cuentas/${a.id}`" active-class="active" class="nav-link account-link">
                 <span class="account-name">{{ a.name }}</span>
-                <span class="amount" :class="{ neg: a.balance < 0 }">{{ formatMoney(a.balance) }}</span>
+                <span class="amount" :class="{ neg: a.value < 0 }">{{ formatMoney(a.value) }}</span>
             </router-link>
             <div class="nav-gap" />
             <div class="sidebar-head">

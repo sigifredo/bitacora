@@ -26,6 +26,7 @@ export const finance = reactive({
     accounts: [],
     categories: [],
     recurring: [],
+    goals: [],
     version: 0,
     /** Formulario global de movimiento: `null` cerrado; `{ accountId }` abierto (con la cuenta sugerida, si hay). */
     composer: null,
@@ -33,7 +34,7 @@ export const finance = reactive({
         this.composer = { accountId };
     },
     async refresh() {
-        [this.accounts, this.categories, this.recurring] = await Promise.all([api.financeAccounts(), api.financeCategories(), api.recurring()]);
+        [this.accounts, this.categories, this.recurring, this.goals] = await Promise.all([api.financeAccounts(), api.financeCategories(), api.recurring(), api.goals()]);
     },
     /** Tras crear, editar o borrar cualquier dato financiero. */
     async changed() {
@@ -54,15 +55,16 @@ export const finance = reactive({
         const t = today();
         return this.recurring.filter(r => !r.finished && r.next_date <= t);
     },
-    /** Suma de saldos de las cuentas no archivadas (las deudas son saldos negativos). */
+    /** Suma del valor de las cuentas no archivadas (las deudas son negativas; una inversión valorizada cuenta por su valor, no por lo aportado). */
     get netWorth() {
-        return this.activeAccounts.reduce((sum, a) => sum + a.balance, 0);
+        return this.activeAccounts.reduce((sum, a) => sum + a.value, 0);
     },
     clear() {
         this.composer = null;
         this.accounts = [];
         this.categories = [];
         this.recurring = [];
+        this.goals = [];
     },
 });
 

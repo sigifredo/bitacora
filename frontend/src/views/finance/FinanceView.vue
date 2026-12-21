@@ -10,7 +10,7 @@
     <section class="worth">
         <span class="muted">Patrimonio neto</span>
         <strong class="amount" :class="{ neg: finance.netWorth < 0 }">{{ formatMoney(finance.netWorth) }}</strong>
-        <small class="muted">Suma de los saldos de las cuentas activas; las deudas restan.</small>
+        <small class="muted">Suma del valor de las cuentas activas (una inversión, por su última valorización); las deudas restan.</small>
     </section>
 
     <p v-if="!finance.accounts.length" class="muted">Aún no hay cuentas. Crea la primera con «+ Cuenta» (una cuenta de ahorros, tu efectivo o una tarjeta) y luego registra movimientos.</p>
@@ -25,7 +25,7 @@
                     <span class="dot" :style="{ background: a.color }" />
                     <span class="name">{{ a.name }} <small class="muted">{{ a.institution || ACCOUNT_TYPE[a.type] }}</small></span>
                     <span v-if="a.type === 'credit_card' && a.credit_limit" class="muted avail">disponible {{ formatMoney(a.credit_limit + a.balance) }}</span>
-                    <span class="amount" :class="{ neg: a.balance < 0 }">{{ formatMoney(a.balance) }}</span>
+                    <span class="amount" :class="{ neg: a.value < 0 }">{{ formatMoney(a.value) }}</span>
                 </router-link>
                 <button class="link edit" @click="editing = a">Editar</button>
             </li>
@@ -39,7 +39,7 @@
                 <router-link :to="`/finanzas/cuentas/${a.id}`" class="account archived">
                     <span class="dot" :style="{ background: a.color }" />
                     <span class="name">{{ a.name }}</span>
-                    <span class="amount">{{ formatMoney(a.balance) }}</span>
+                    <span class="amount">{{ formatMoney(a.value) }}</span>
                 </router-link>
                 <button class="link edit" @click="editing = a">Editar</button>
             </li>
@@ -60,7 +60,7 @@ const editing = ref(null);
 const groups = computed(() =>
     ACCOUNT_GROUPS.map(g => {
         const accounts = finance.activeAccounts.filter(a => g.types.includes(a.type));
-        return { label: g.label, accounts, total: accounts.reduce((s, a) => s + a.balance, 0) };
+        return { label: g.label, accounts, total: accounts.reduce((s, a) => s + a.value, 0) };
     }).filter(g => g.accounts.length)
 );
 const archived = computed(() => finance.accounts.filter(a => a.is_archived));

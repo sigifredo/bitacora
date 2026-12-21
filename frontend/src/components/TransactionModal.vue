@@ -35,6 +35,13 @@
                 <label>Importe<MoneyInput v-model="form.amount" required autofocus /></label>
                 <label>Fecha<input v-model="form.date" type="date" required /></label>
             </div>
+            <label v-if="!isTransfer && goals.length"
+                >Meta de ahorro (opcional)
+                <select v-model="form.goal_id">
+                    <option :value="null">(ninguna)</option>
+                    <option v-for="g in goals" :key="g.id" :value="g.id">{{ g.name }}</option>
+                </select>
+            </label>
             <label v-if="!isTransfer">Beneficiario<input v-model="form.payee" maxlength="160" /></label>
             <label>Nota<input v-model="form.note" maxlength="500" /></label>
             <label
@@ -84,7 +91,7 @@ function initial() {
     if (!t) {
         const remembered = Number(localStorage.getItem(LAST_ACCOUNT));
         const first = props.accountId ?? (finance.account(remembered)?.is_archived === 0 ? remembered : null) ?? finance.activeAccounts[0]?.id ?? null;
-        return { type: 'expense', account_id: first, to_account_id: null, amount: null, date: today(), category_id: null, payee: '', note: '', project_id: null };
+        return { type: 'expense', account_id: first, to_account_id: null, amount: null, date: today(), category_id: null, payee: '', note: '', project_id: null, goal_id: null };
     }
     const isIn = t.type === 'transfer' && t.amount > 0;
     return {
@@ -97,6 +104,7 @@ function initial() {
         payee: t.payee ?? '',
         note: t.note ?? '',
         project_id: t.project_id,
+        goal_id: t.goal_id,
     };
 }
 const form = reactive(initial());
@@ -107,6 +115,8 @@ const isTransfer = computed(() => form.type === 'transfer');
 // Una transferencia no se convierte en gasto o ingreso (ni al revés): el servidor lo rechaza.
 const typeLocked = key => !!props.transaction && (key === 'transfer') !== (props.transaction.type === 'transfer');
 
+// Las metas con cuenta asociada se miden por el valor de la cuenta; solo las demás cuentan los movimientos marcados.
+const goals = computed(() => finance.goals.filter(g => g.account_id === null || g.id === props.transaction?.goal_id));
 const kind = computed(() => (form.type === 'income' ? 'income' : 'expense'));
 const usable = c => !c.is_archived || c.id === props.transaction?.category_id;
 const parents = computed(() => finance.categories.filter(c => c.parent_id === null && c.kind === kind.value && usable(c)));
@@ -115,7 +125,7 @@ const subs = id => finance.categories.filter(c => c.parent_id === id && usable(c
 function body() {
     const b = { type: form.type, account_id: form.account_id, amount: form.amount, date: form.date, note: form.note.trim() || null, project_id: form.project_id };
     if (isTransfer.value) return { ...b, to_account_id: form.to_account_id };
-    return { ...b, category_id: form.category_id, payee: form.payee.trim() || null };
+    return { ...b, category_id: form.category_id, payee: form.payee.trim() || null, goal_id: form.goal_id };
 }
 
 const save = again =>

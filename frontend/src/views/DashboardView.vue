@@ -37,16 +37,27 @@
                 <router-link to="/finanzas/presupuesto" class="more">Ver presupuesto</router-link>
             </ChartCard>
 
-            <ChartCard title="Próximos pagos" subtitle="Recurrentes por registrar y de los próximos 7 días">
+            <ChartCard title="Próximos pagos" subtitle="Recurrentes y cuotas de préstamos, vencidos y de los próximos 7 días">
                 <ul v-if="upcoming.length" class="list">
-                    <li v-for="r in upcoming" :key="r.id">
-                        <span class="when" :class="{ late: r.next_date <= todayStr }">{{ whenText(r.next_date) }}</span>
-                        <span class="what">{{ recurringTitle(r) }}</span>
-                        <span class="amount" :class="{ pos: r.type === 'income' }">{{ r.type === 'expense' ? '−' : '' }}{{ formatMoney(r.amount) }}</span>
+                    <li v-for="r in upcoming" :key="r.key">
+                        <span class="when" :class="{ late: r.date <= todayStr }">{{ whenText(r.date) }}</span>
+                        <router-link v-if="r.to" :to="r.to" class="what">{{ r.title }}</router-link>
+                        <span v-else class="what">{{ r.title }}</span>
+                        <span class="amount" :class="{ pos: r.income }">{{ r.income ? '' : '−' }}{{ formatMoney(r.amount) }}</span>
                     </li>
                 </ul>
                 <p v-else class="muted">Nada por pagar en los próximos días.</p>
                 <router-link to="/finanzas/recurrentes" class="more">Ver recurrentes</router-link>
+            </ChartCard>
+
+            <ChartCard v-if="finance.goals.length" title="Metas de ahorro" subtitle="Las más avanzadas sin cumplir">
+                <ul class="meters">
+                    <li v-for="g in goals" :key="g.id">
+                        <div class="line"><router-link to="/finanzas/metas">{{ g.name }}</router-link><span class="amount">{{ formatMoney(g.saved) }} <small class="muted">de {{ formatMoney(g.target_amount) }}</small></span></div>
+                        <ProgressBar :value="g.saved" :max="g.target_amount" :label="`Avance de ${g.name}`" />
+                    </li>
+                </ul>
+                <router-link to="/finanzas/metas" class="more">Ver metas</router-link>
             </ChartCard>
 
             <ChartCard v-if="cards.length" title="Tarjetas de crédito" subtitle="Lo que falta por pagar del último corte">
@@ -106,6 +117,7 @@ const flow = ref(null);
 const worth = ref(null);
 const budget = ref(null);
 const cards = ref([]);
+const loans = ref([]); // próxima cuota de cada préstamo con tabla de amortización
 const tasks = ref([]);
 const { error, guard } = useGuard();
 
@@ -121,6 +133,11 @@ async function load() {
                   api.reportCashflow(first, month).then(r => (flow.value = r)),
                   api.reportNetworth(first, month).then(r => (worth.value = r)),
                   api.budgets(month).then(r => (budget.value = r)),
+                  Promise.all(
+                      finance.activeAccounts
+                          .filter(a => a.type === 'loan')
+                          .map(a => api.loanSchedule(a.id).then(s => ({ account: a, next: s.next, total: s.rows.length })).catch(() => null))
+                  ).then(r => (loans.value = r.filter(l => l?.next))),
                   Promise.all(finance.activeAccounts.filter(a => a.type === 'credit_card').map(async account => ({ account, status: await api.accountCard(account.id, todayStr) }))).then(r => (cards.value = r)),
               ]
             : []),
@@ -148,11 +165,21 @@ const budgetRows = computed(() =>
         .slice(0, 5)
 );
 
+// Recurrentes y cuotas de préstamos que vencen en la semana (o ya vencieron), en un solo orden.
 const upcoming = computed(() => {
     const limit = addDays(todayStr, 7);
-    return finance.recurring.filter(r => !r.finished && r.next_date <= limit).sort((a, b) => a.next_date.localeCompare(b.next_date)).slice(0, 6);
+    const items = [
+        ...finance.recurring
+            .filter(r => !r.finished && r.next_date <= limit)
+            .map(r => ({ key: `r${r.id}`, date: r.next_date, title: recurringTitle(r), amount: r.amount, income: r.type === 'income', to: null })),
+        ...loans.value
+            .filter(l => l.next.date <= limit)
+            .map(l => ({ key: `l${l.account.id}`, date: l.next.date, title: `Cuota ${l.next.n}/${l.total} · ${l.account.name}`, amount: l.next.payment, income: false, to: `/finanzas/cuentas/${l.account.id}` })),
+    ];
+    return items.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
 });
 const recurringTitle = r => (r.type === 'transfer' ? `Transferencia a ${r.to_account_name}` : r.payee || r.category_name || 'Sin nombre');
+const goals = computed(() => finance.goals.filter(g => g.remaining > 0).sort((a, b) => b.percent - a.percent).slice(0, 4));
 
 const dueTasks = computed(() => {
     const limit = addDays(todayStr, 7);

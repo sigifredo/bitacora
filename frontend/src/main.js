@@ -11,6 +11,7 @@ import ProjectView from './views/ProjectView.vue';
 import UsersView from './views/UsersView.vue';
 import AccountView from './views/finance/AccountView.vue';
 import BudgetView from './views/finance/BudgetView.vue';
+import GoalsView from './views/finance/GoalsView.vue';
 import ReportsView from './views/finance/ReportsView.vue';
 import RecurringView from './views/finance/RecurringView.vue';
 import CategoriesView from './views/finance/CategoriesView.vue';
@@ -31,6 +32,7 @@ const router = createRouter({
         { path: '/finanzas/presupuesto', component: BudgetView },
         { path: '/finanzas/recurrentes', component: RecurringView },
         { path: '/finanzas/reportes', component: ReportsView },
+        { path: '/finanzas/metas', component: GoalsView },
         { path: '/finanzas/categorias', component: CategoriesView },
         { path: '/users', component: UsersView, meta: { admin: true } },
     ],
