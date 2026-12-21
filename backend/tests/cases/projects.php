@@ -81,4 +81,16 @@ return [
         $r = $c->put("/api/projects/{$moved['id']}", ['name' => 'solo renombrado']);
         Suite::same(2, (int) $r['body']['position'], 'con el mismo padre conserva su posición');
     },
+    'proyectos: mover un proyecto bajo su propio descendiente profundo se rechaza y no cambia nada' => function () {
+        $c = Suite::client();
+        $a = Suite::project($c);
+        $b = Suite::project($c, $a['id']);
+        $d = Suite::project($c, $b['id']);
+        Suite::status(422, $c->put("/api/projects/{$a['id']}", ['parent_id' => $d['id']]), 'bajo un nieto');
+        Suite::status(422, $c->put("/api/projects/{$a['id']}", ['parent_id' => $a['id']]), 'bajo sí mismo');
+        Suite::status(404, $c->put("/api/projects/{$a['id']}", ['parent_id' => 99999999]), 'padre inexistente');
+        Suite::status(404, $c->put('/api/projects/99999999', ['name' => 'X']), 'proyecto inexistente');
+        Suite::same(null, $c->get("/api/projects/{$a['id']}")['body']['parent_id'], 'sigue siendo raíz');
+        Suite::status(200, $c->put("/api/projects/{$d['id']}", ['parent_id' => $a['id']]), 'subir un nieto a hijo directo sí se puede');
+    },
 ];

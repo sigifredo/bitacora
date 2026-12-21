@@ -108,6 +108,24 @@ final class Db
         return (int) self::one("SELECT COALESCE(MAX(position), -1) + 1 AS n FROM $table WHERE $where FOR UPDATE", $params)['n'];
     }
 
+    /**
+     * Fija `position` de las filas `$ids` según su orden en la lista (desde `$start`), con una sola sentencia. `$table` es un nombre
+     * fijo del código y los ids se fuerzan a entero, por eso se escriben dentro del SQL: sin límite de parámetros ni una sentencia por fila.
+     *
+     * @param array<int, int|string> $ids
+     */
+    public static function renumber(string $table, array $ids, int $start = 0): void
+    {
+        if (!$ids) {
+            return;
+        }
+        $cases = '';
+        foreach (array_values($ids) as $i => $id) {
+            $cases .= ' WHEN ' . (int) $id . ' THEN ' . ($start + $i);
+        }
+        self::run("UPDATE $table SET position = CASE id$cases END WHERE id IN (" . implode(',', array_map('intval', $ids)) . ')');
+    }
+
     public static function insertId(): int
     {
         return (int) self::pdo()->lastInsertId();

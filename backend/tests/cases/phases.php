@@ -73,4 +73,15 @@ return [
         }
         Suite::status(422, $c->delete("/api/phases/{$phases[0]['id']}"), 'última fase');
     },
+    'fases: un move_to que no es un id válido da 422' => function () {
+        $c = Suite::client();
+        $p = Suite::project($c);
+        $phases = Suite::phases($c, $p['id']);
+        Suite::task($c, $p['id'], ['phase_id' => $phases[0]['id']]);
+        foreach (['x', '-1', '0', '1.5'] as $bad) {
+            Suite::status(422, $c->request('DELETE', "/api/phases/{$phases[0]['id']}?move_to=$bad"), "move_to=$bad");
+        }
+        Suite::same(4, count(Suite::phases($c, $p['id'])), 'no se borró nada');
+        Suite::status(200, $c->request('DELETE', "/api/phases/{$phases[0]['id']}?move_to={$phases[1]['id']}"), 'con un destino válido sí');
+    },
 ];

@@ -80,9 +80,7 @@ final class AccountController
             if (count(array_unique($ids)) !== count($ids) || count($ids) !== count($current) || array_diff($ids, $current)) {
                 throw new HttpError(422, 'La lista de cuentas no coincide con las del usuario');
             }
-            foreach ($ids as $i => $id) {
-                Db::run('UPDATE fi_accounts SET position = ? WHERE id = ?', [$i, $id]);
-            }
+            Db::renumber('fi_accounts', $ids);
         });
         return self::index();
     }

@@ -132,7 +132,7 @@ final class FinanceReportController
     public static function projectCosts(array $p): array
     {
         $id = (int) $p['id'];
-        ProjectController::find($id);
+        ProjectController::assertExists($id);
         $ids = Router::query('include_children') ? ProjectController::subtreeIds($id) : [$id];
         $in = implode(',', array_fill(0, count($ids), '?'));
         $row = Db::one(
