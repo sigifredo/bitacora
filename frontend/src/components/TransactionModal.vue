@@ -42,7 +42,7 @@
                     <option v-for="g in goals" :key="g.id" :value="g.id">{{ g.name }}</option>
                 </select>
             </label>
-            <label v-if="!isTransfer">Beneficiario<input v-model="form.payee" maxlength="160" /></label>
+            <label v-if="!isTransfer">Concepto<input v-model="form.payee" maxlength="160" placeholder="Mercado, arriendo, salario…" /></label>
             <label>Nota<input v-model="form.note" maxlength="500" /></label>
             <label
                 >Proyecto (opcional)

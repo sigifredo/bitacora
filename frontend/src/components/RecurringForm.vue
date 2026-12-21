@@ -44,7 +44,7 @@
                 <label>Próxima fecha<input v-model="form.next_date" type="date" required /></label>
                 <label>Termina (opcional)<input v-model="form.end_date" type="date" :min="form.next_date" /></label>
             </div>
-            <label v-if="!isTransfer">Beneficiario<input v-model="form.payee" maxlength="160" placeholder="Arriendo, Netflix, nómina…" /></label>
+            <label v-if="!isTransfer">Concepto<input v-model="form.payee" maxlength="160" placeholder="Arriendo, Netflix, nómina…" /></label>
             <p v-if="error" class="error">{{ error }}</p>
             <footer>
                 <button v-if="recurring" type="button" class="danger" @click="remove">Eliminar</button>

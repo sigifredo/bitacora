@@ -1,6 +1,6 @@
 <template>
     <div class="toolbar">
-        <input v-model="filters.q" type="search" placeholder="Buscar beneficiario o nota…" aria-label="Buscar" />
+        <input v-model="filters.q" type="search" placeholder="Buscar concepto o nota…" aria-label="Buscar" />
         <select v-if="!accountId" v-model="filters.account_id" aria-label="Cuenta">
             <option value="">Todas las cuentas</option>
             <option v-for="a in finance.accounts" :key="a.id" :value="a.id">{{ a.name }}</option>
