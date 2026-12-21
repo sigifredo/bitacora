@@ -4,7 +4,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 foreach (['Db', 'Http', 'Auth', 'Controllers/UserController', 'Controllers/ProjectController', 'Controllers/PhaseController', 'Controllers/TaskController',
     'Finance', 'Controllers/AccountController', 'Controllers/CategoryController', 'Controllers/TransactionController',
-    'Controllers/BudgetController', 'Controllers/RecurringController'] as $f) {
+    'Controllers/BudgetController', 'Controllers/RecurringController', 'Controllers/FinanceReportController'] as $f) {
     require_once "$root/src/$f.php";
 }
 Db::loadEnvFile("$root/.env");
@@ -79,6 +79,11 @@ $router->add('PUT', '/api/finance/recurring/{id}', fn ($p, $b) => RecurringContr
 $router->add('DELETE', '/api/finance/recurring/{id}', fn ($p, $b) => RecurringController::destroy($p));
 $router->add('POST', '/api/finance/recurring/{id}/confirm', fn ($p, $b) => RecurringController::confirm($p, $b));
 $router->add('POST', '/api/finance/recurring/{id}/skip', fn ($p, $b) => RecurringController::skip($p));
+
+$router->add('GET', '/api/finance/reports/cashflow', fn ($p, $b) => FinanceReportController::cashflow());
+$router->add('GET', '/api/finance/reports/categories', fn ($p, $b) => FinanceReportController::categories());
+$router->add('GET', '/api/finance/reports/networth', fn ($p, $b) => FinanceReportController::networth());
+$router->add('GET', '/api/finance/projects/{id}/costs', fn ($p, $b) => FinanceReportController::projectCosts($p));
 
 try {
     // Prefijo de despliegue: carpeta donde vive este index.php ('' en la raíz del dominio).
