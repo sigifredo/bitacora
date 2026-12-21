@@ -92,7 +92,7 @@ final class TransactionController
                 self::updateLeg((int) $out['id'], $data['account_id'], -$data['amount'], $data);
                 self::updateLeg((int) $in2['id'], $data['to_account_id'], $data['amount'], $data);
             } else {
-                self::updateLeg($id, $data['account_id'], $data['type'] === 'expense' ? -$data['amount'] : $data['amount'], $data);
+                self::updateLeg($id, $data['account_id'], Finance::signed($data['type'], $data['amount']), $data);
             }
         });
         return self::find($id);
@@ -227,7 +227,7 @@ final class TransactionController
     {
         Db::run(
             'INSERT INTO fi_transactions (user_id, account_id, date, amount, category_id, payee, note, project_id, goal_id, recurring_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [Finance::userId(), $d['account_id'], $d['date'], $d['type'] === 'expense' ? -$d['amount'] : $d['amount'], $d['category_id'], $d['payee'], $d['note'], $d['project_id'], $d['goal_id'], $d['recurring_id'] ?? null]
+            [Finance::userId(), $d['account_id'], $d['date'], Finance::signed($d['type'], $d['amount']), $d['category_id'], $d['payee'], $d['note'], $d['project_id'], $d['goal_id'], $d['recurring_id'] ?? null]
         );
         return Db::insertId();
     }

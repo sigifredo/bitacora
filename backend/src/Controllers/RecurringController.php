@@ -178,7 +178,7 @@ final class RecurringController
     /** Importe guardado: con signo en gastos e ingresos; positivo en transferencias (el destino ya indica el sentido). */
     private static function signed(array $d): int
     {
-        return $d['type'] === 'expense' ? -$d['amount'] : $d['amount'];
+        return $d['type'] === 'transfer' ? $d['amount'] : Finance::signed($d['type'], $d['amount']);
     }
 
     private static function present(array $row): array

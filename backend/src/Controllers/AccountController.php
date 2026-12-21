@@ -69,18 +69,11 @@ final class AccountController
     /** Recibe `ids`: la lista completa de cuentas del usuario en el nuevo orden. */
     public static function reorder(array $p, array $in): array
     {
-        $ids = $in['ids'] ?? null;
-        if (!is_array($ids) || !array_is_list($ids) || array_filter($ids, fn ($id) => !is_int($id))) {
-            throw new HttpError(422, "El campo 'ids' debe ser una lista de ids de cuenta");
-        }
+        $ids = Validate::idList($in, 'ids', 'cuenta');
         $uid = Finance::userId();
         Db::transaction(function () use ($uid, $ids) {
             Finance::lockUser();
-            $current = array_map('intval', array_column(Db::all('SELECT id FROM fi_accounts WHERE user_id = ? FOR UPDATE', [$uid]), 'id'));
-            if (count(array_unique($ids)) !== count($ids) || count($ids) !== count($current) || array_diff($ids, $current)) {
-                throw new HttpError(422, 'La lista de cuentas no coincide con las del usuario');
-            }
-            Db::renumber('fi_accounts', $ids);
+            Db::reorder('fi_accounts', 'user_id = ?', [$uid], $ids, 'La lista de cuentas no coincide con las del usuario');
         });
         return self::index();
     }

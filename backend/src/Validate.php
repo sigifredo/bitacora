@@ -99,6 +99,16 @@ final class Validate
         return $v;
     }
 
+    /** Lista (sin claves) de ids enteros mayores que 0, como la que reciben los reordenamientos; `$what` completa el mensaje de error. */
+    public static function idList(array $in, string $key, string $what): array
+    {
+        $v = $in[$key] ?? null;
+        if (!is_array($v) || !array_is_list($v) || array_filter($v, fn ($id) => !is_int($id) || $id < 1)) {
+            throw new HttpError(422, "El campo '$key' debe ser una lista de ids de $what");
+        }
+        return $v;
+    }
+
     /** Mes `YYYY-MM`. */
     public static function month(string $v, string $key = 'month'): string
     {

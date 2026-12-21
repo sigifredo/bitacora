@@ -40,17 +40,10 @@ final class PhaseController
     public static function reorder(array $p, array $in): array
     {
         $pid = (int) $p['id'];
-        $ids = $in['ids'] ?? null;
-        if (!is_array($ids) || !array_is_list($ids) || array_filter($ids, fn ($id) => !is_int($id))) {
-            throw new HttpError(422, "El campo 'ids' debe ser una lista de ids de fase");
-        }
+        $ids = Validate::idList($in, 'ids', 'fase');
         Db::transaction(function () use ($pid, $ids) {
             self::lockProject($pid);
-            $current = array_map('intval', array_column(Db::all('SELECT id FROM phases WHERE project_id = ? FOR UPDATE', [$pid]), 'id'));
-            if (count(array_unique($ids)) !== count($ids) || count($ids) !== count($current) || array_diff($ids, $current)) {
-                throw new HttpError(422, 'La lista de fases no coincide con las del proyecto');
-            }
-            Db::renumber('phases', $ids);
+            Db::reorder('phases', 'project_id = ?', [$pid], $ids, 'La lista de fases no coincide con las del proyecto');
         });
         return self::index($p);
     }

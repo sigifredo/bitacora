@@ -27,6 +27,12 @@ final class Finance
         return new DateTimeImmutable(Validate::date(['today' => Router::query('today')], 'today') ?? date('Y-m-d'));
     }
 
+    /** Importe guardado de un movimiento: negativo en un gasto, positivo en un ingreso (`$amount` llega siempre positivo). */
+    public static function signed(string $type, int $amount): int
+    {
+        return $type === 'expense' ? -$amount : $amount;
+    }
+
     /** Fila de `$table` con ese id que pertenece al usuario actual; 404 si no existe o es de otro (no se distingue). */
     public static function owned(string $table, int $id, string $notFound = 'No encontrado'): array
     {
