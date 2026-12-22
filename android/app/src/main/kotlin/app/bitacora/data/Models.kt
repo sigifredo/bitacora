@@ -4,9 +4,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // PDO puede devolver enteros como número o como texto según la configuración: se lee todo vía toString().
-private fun JSONObject.text(key: String): String? = if (isNull(key)) null else get(key).toString()
-private fun JSONObject.int(key: String): Int? = text(key)?.toIntOrNull()
-private fun JSONObject.flag(key: String): Boolean = text(key).let { it == "1" || it == "true" }
+internal fun JSONObject.text(key: String): String? = if (isNull(key)) null else get(key).toString()
+internal fun JSONObject.int(key: String): Int? = text(key)?.toIntOrNull()
+internal fun JSONObject.long(key: String): Long? = text(key)?.toLongOrNull()
+internal fun JSONObject.double(key: String): Double? = text(key)?.toDoubleOrNull()
+internal fun JSONObject.flag(key: String): Boolean = text(key).let { it == "1" || it == "true" }
+internal fun <T> JSONArray.mapObjects(f: (JSONObject) -> T): List<T> = (0 until length()).map { f(getJSONObject(it)) }
 
 data class User(val id: Int, val username: String, val name: String, val role: String) {
     val isAdmin get() = role == "admin"
@@ -71,6 +74,7 @@ data class Task(
     val dueDate: String?,
     val isClosed: Boolean,
     val assigneeUsername: String? = null,
+    val createdAt: String = "",
 ) {
     /** Vencida: con fecha pasada y fuera de una fase cerrada (igual que `isOverdue` de la web). */
     fun isOverdue(today: String) = dueDate != null && !isClosed && dueDate < today
@@ -83,7 +87,7 @@ data class Task(
                 o.text("phase_name") ?: "", o.text("phase_color") ?: "#64748b", o.text("title") ?: "", o.text("description"),
                 (0 until items.length()).map { items.getJSONObject(it).let { i -> ChecklistItem(i.text("text") ?: "", i.flag("done")) } },
                 o.text("priority") ?: "normal", o.int("assignee_id"), o.text("assignee_full_name") ?: o.text("assignee_name"),
-                o.text("due_date"), o.flag("is_closed"), o.text("assignee_name"),
+                o.text("due_date"), o.flag("is_closed"), o.text("assignee_name"), o.text("created_at") ?: "",
             )
         }
     }

@@ -1,0 +1,155 @@
+{
+    "month": "2026-12",
+    "items": [
+        {
+            "category_id": 1,
+            "parent_id": null,
+            "name": "Vivienda",
+            "color": "#8a7e68",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 0,
+            "carry": 0,
+            "available": null
+        },
+        {
+            "category_id": 2,
+            "parent_id": null,
+            "name": "Servicios",
+            "color": "#b08a2e",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 0,
+            "carry": 0,
+            "available": null
+        },
+        {
+            "category_id": 3,
+            "parent_id": null,
+            "name": "Mercado",
+            "color": "#5b8a4a",
+            "rollover": 1,
+            "is_archived": 0,
+            "budget": 60000000,
+            "spent": 45000050,
+            "carry": 0,
+            "available": 14999950
+        },
+        {
+            "category_id": 4,
+            "parent_id": null,
+            "name": "Transporte",
+            "color": "#3f78a8",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": 20000000,
+            "spent": 0,
+            "carry": 0,
+            "available": 20000000
+        },
+        {
+            "category_id": 5,
+            "parent_id": null,
+            "name": "Salud",
+            "color": "#c2371b",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 0,
+            "carry": 0,
+            "available": null
+        },
+        {
+            "category_id": 6,
+            "parent_id": null,
+            "name": "Educación",
+            "color": "#6a5aa8",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 0,
+            "carry": 0,
+            "available": null
+        },
+        {
+            "category_id": 7,
+            "parent_id": null,
+            "name": "Entretenimiento",
+            "color": "#a8517a",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 0,
+            "carry": 0,
+            "available": null
+        },
+        {
+            "category_id": 8,
+            "parent_id": null,
+            "name": "Viajes",
+            "color": "#c2783b",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 0,
+            "carry": 0,
+            "available": null
+        },
+        {
+            "category_id": 9,
+            "parent_id": null,
+            "name": "Suscripciones",
+            "color": "#2f8f8a",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 0,
+            "carry": 0,
+            "available": null
+        },
+        {
+            "category_id": 10,
+            "parent_id": null,
+            "name": "Impuestos y GMF",
+            "color": "#7a6f60",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 0,
+            "carry": 0,
+            "available": null
+        },
+        {
+            "category_id": 11,
+            "parent_id": null,
+            "name": "Intereses",
+            "color": "#9b5a3c",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 0,
+            "carry": 0,
+            "available": null
+        },
+        {
+            "category_id": 17,
+            "parent_id": 3,
+            "name": "Frutas",
+            "color": "#5b8a4a",
+            "rollover": 0,
+            "is_archived": 0,
+            "budget": null,
+            "spent": 1250050,
+            "carry": 0,
+            "available": null
+        }
+    ],
+    "totals": {
+        "budget": 80000000,
+        "spent_budgeted": 45000050,
+        "expense": 131250100,
+        "income": 450000000
+    }
+}

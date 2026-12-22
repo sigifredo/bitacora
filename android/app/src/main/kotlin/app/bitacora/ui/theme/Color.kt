@@ -17,6 +17,11 @@ data class BitacoraColors(
     val signal: Color,
     val danger: Color,
     val onDanger: Color,
+    /** Solo cifras de dinero a favor (ingresos). */
+    val pos: Color,
+    val chartIncome: Color,
+    val chartExpense: Color,
+    val chartNet: Color,
 )
 
 val LightBitacoraColors = BitacoraColors(
@@ -31,6 +36,10 @@ val LightBitacoraColors = BitacoraColors(
     signal = Color(0xFF8E1F31),
     danger = Color(0xFFC2371B),
     onDanger = Color(0xFFFFFFFF),
+    pos = Color(0xFF2F6B3A),
+    chartIncome = Color(0xFF257DE0),
+    chartExpense = Color(0xFFF47230),
+    chartNet = Color(0xFF6A4CE2),
 )
 
 val DarkBitacoraColors = BitacoraColors(
@@ -45,6 +54,10 @@ val DarkBitacoraColors = BitacoraColors(
     signal = Color(0xFFD64A5C),
     danger = Color(0xFFFF9A85),
     onDanger = Color(0xFF1B0A0E),
+    pos = Color(0xFF86D39A),
+    chartIncome = Color(0xFF338CED),
+    chartExpense = Color(0xFFE76624),
+    chartNet = Color(0xFF9887EF),
 )
 
 val LocalBitacoraColors = staticCompositionLocalOf { LightBitacoraColors }

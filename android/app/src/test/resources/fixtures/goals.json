@@ -1,0 +1,34 @@
+[
+    {
+        "id": 1,
+        "name": "Viaje",
+        "target_amount": 300000000,
+        "target_date": "2027-08-22",
+        "account_id": null,
+        "account_name": null,
+        "project_id": 1,
+        "project_name": "Casa",
+        "color": "#64748b",
+        "saved": 50000000,
+        "remaining": 250000000,
+        "percent": 16,
+        "months_left": 8,
+        "monthly_needed": 31250000
+    },
+    {
+        "id": 2,
+        "name": "Emergencias",
+        "target_amount": 1000000000,
+        "target_date": null,
+        "account_id": 1,
+        "account_name": "Ahorros",
+        "project_id": null,
+        "project_name": null,
+        "color": "#64748b",
+        "saved": 2854999700,
+        "remaining": 0,
+        "percent": 100,
+        "months_left": null,
+        "monthly_needed": null
+    }
+]
