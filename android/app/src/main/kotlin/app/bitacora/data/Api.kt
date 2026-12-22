@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -98,7 +99,14 @@ class Api(context: Context) {
 
     private suspend fun obj(method: String, path: String, body: JSONObject? = null) = request(method, path, body) as JSONObject
     private suspend fun list(path: String) = request("GET", path) as JSONArray
-    private fun <T> JSONArray.map(f: (JSONObject) -> T) = (0 until length()).map { f(getJSONObject(it)) }
+    private fun <T> JSONArray.map(f: (JSONObject) -> T) = mapObjects(f)
+
+    /** Cadena de consulta codificada; los valores nulos o vacíos se omiten. */
+    private fun query(vararg params: Pair<String, Any?>): String {
+        val url = "http://localhost/".toHttpUrl().newBuilder()
+        params.forEach { (k, v) -> if (v != null && v.toString().isNotEmpty()) url.addQueryParameter(k, v.toString()) }
+        return url.build().encodedQuery?.let { "?$it" } ?: ""
+    }
 
     suspend fun login(username: String, password: String) =
         User.from(obj("POST", "/api/auth/login", JSONObject().put("username", username).put("password", password)))
@@ -141,6 +149,90 @@ class Api(context: Context) {
     suspend fun deleteTask(id: Int) {
         request("DELETE", "/api/tasks/$id")
     }
+
+    // Finanzas. Los cuerpos los arma cada formulario; en un PUT, un `JSONObject.NULL` explícito vacía el campo.
+
+    private suspend fun save(path: String, id: Int?, body: JSONObject) {
+        if (id == null) request("POST", path, body) else request("PUT", "$path/$id", body)
+    }
+
+    private suspend fun delete(path: String) {
+        request("DELETE", path)
+    }
+
+    suspend fun accounts() = list("/api/finance/accounts").map(Account::from)
+    suspend fun saveAccount(id: Int?, body: JSONObject) = save("/api/finance/accounts", id, body)
+    suspend fun deleteAccount(id: Int) = delete("/api/finance/accounts/$id")
+    suspend fun accountCard(id: Int) = CardStatus.from(obj("GET", "/api/finance/accounts/$id/card" + query("today" to todayIso())))
+
+    suspend fun categories() = list("/api/finance/categories").map(Category::from)
+    suspend fun saveCategory(id: Int?, body: JSONObject) = save("/api/finance/categories", id, body)
+    suspend fun deleteCategory(id: Int) = delete("/api/finance/categories/$id")
+
+    suspend fun transactions(
+        accountId: Int? = null, type: String? = null, categoryId: Int? = null, from: String? = null, to: String? = null,
+        q: String? = null, projectId: Int? = null, limit: Int = 100, offset: Int = 0,
+    ) = TransactionPage.from(
+        obj(
+            "GET",
+            "/api/finance/transactions" + query(
+                "account_id" to accountId, "type" to type, "category_id" to categoryId, "from" to from, "to" to to, "q" to q,
+                "project_id" to projectId, "include_children" to projectId?.let { 1 }, "limit" to limit, "offset" to offset,
+            ),
+        ),
+    )
+
+    suspend fun saveTransaction(id: Int?, body: JSONObject) = save("/api/finance/transactions", id, body)
+    suspend fun deleteTransaction(id: Int) = delete("/api/finance/transactions/$id")
+
+    suspend fun recurring() = list("/api/finance/recurring").map(Recurring::from)
+    suspend fun saveRecurring(id: Int?, body: JSONObject) = save("/api/finance/recurring", id, body)
+    suspend fun deleteRecurring(id: Int) = delete("/api/finance/recurring/$id")
+
+    /** Sin `amount` ni `date` se registra con los datos previstos. */
+    suspend fun confirmRecurring(id: Int, amount: Long? = null, date: String? = null) {
+        request("POST", "/api/finance/recurring/$id/confirm", JSONObject().putOpt("amount", amount).putOpt("date", date))
+    }
+
+    suspend fun skipRecurring(id: Int) {
+        request("POST", "/api/finance/recurring/$id/skip")
+    }
+
+    suspend fun goals() = list("/api/finance/goals" + query("today" to todayIso())).map(Goal::from)
+    suspend fun saveGoal(id: Int?, body: JSONObject) = save("/api/finance/goals", id, body)
+    suspend fun deleteGoal(id: Int) = delete("/api/finance/goals/$id")
+
+    suspend fun budgets(month: String) = Budget.from(obj("GET", "/api/finance/budgets" + query("month" to month)))
+
+    /** `amount` nulo quita el límite. */
+    suspend fun setBudget(categoryId: Int, month: String, amount: Long?) = Budget.from(
+        obj("PUT", "/api/finance/budgets", JSONObject().put("category_id", categoryId).put("month", month).put("amount", amount ?: JSONObject.NULL)),
+    )
+
+    suspend fun copyBudgets(from: String, to: String) = Budget.from(obj("POST", "/api/finance/budgets/copy", JSONObject().put("from", from).put("to", to)))
+
+    suspend fun upcoming() = Upcoming.from(obj("GET", "/api/finance/upcoming" + query("today" to todayIso())))
+    suspend fun loan(accountId: Int) = Loan.from(obj("GET", "/api/finance/accounts/$accountId/schedule"))
+
+    suspend fun payLoan(accountId: Int, fromAccountId: Int, date: String, capital: Long, interest: Long) {
+        request(
+            "POST", "/api/finance/accounts/$accountId/payment",
+            JSONObject().put("from_account_id", fromAccountId).put("date", date).put("capital", capital).put("interest", interest),
+        )
+    }
+
+    suspend fun valuations(accountId: Int) = Valuations.from(obj("GET", "/api/finance/accounts/$accountId/valuations" + query("today" to todayIso())))
+
+    suspend fun setValuation(accountId: Int, date: String, value: Long) {
+        request("PUT", "/api/finance/accounts/$accountId/valuations", JSONObject().put("date", date).put("value", value))
+    }
+
+    suspend fun deleteValuation(id: Int) = delete("/api/finance/valuations/$id")
+
+    suspend fun cashflow(from: String, to: String) = MonthFlow.list(obj("GET", "/api/finance/reports/cashflow" + query("from" to from, "to" to to)))
+    suspend fun networth(from: String, to: String) = MonthWorth.list(obj("GET", "/api/finance/reports/networth" + query("from" to from, "to" to to)))
+    suspend fun categoryReport(from: String, to: String) = CategoryReport.from(obj("GET", "/api/finance/reports/categories" + query("from" to from, "to" to to)))
+    suspend fun projectCosts(id: Int) = ProjectCosts.from(obj("GET", "/api/finance/projects/$id/costs" + query("include_children" to 1)))
 }
 
 /** Datos editables de una tarea (fecha en `YYYY-MM-DD`, vacía si no hay). */

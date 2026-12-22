@@ -1,6 +1,7 @@
 package app.bitacora
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,7 @@ import app.bitacora.data.Phase
 import app.bitacora.data.Project
 import app.bitacora.data.Task
 import app.bitacora.data.TaskInput
+import app.bitacora.data.Transaction
 import app.bitacora.data.User
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -19,8 +21,13 @@ import kotlinx.coroutines.launch
 /** Estado de la pantalla de tarea: `task == null` es un alta. */
 class TaskEditor(val task: Task?, val phases: List<Phase>, val projectId: Int)
 
+/** Pestañas del inicio. */
+enum class HomeSection { Dashboard, Pending, Projects, Finance }
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val api = Api(app)
+    val finance = FinanceState(api)
+    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var user by mutableStateOf<User?>(null)
     var users by mutableStateOf<List<User>>(emptyList())
@@ -30,42 +37,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var ready by mutableStateOf(false)
     var loading by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    private var inFlight = 0
 
-    var currentProjectId by mutableStateOf<Int?>(null)
+    private var nextKey = 1
+
+    /** Pila de navegación; la primera entrada es siempre el inicio. */
+    var stack by mutableStateOf(listOf(Entry(0, Screen.Home)))
+        private set
+
     var phases by mutableStateOf<List<Phase>>(emptyList())
     var tasks by mutableStateOf<List<Task>>(emptyList())
     var includeChildren by mutableStateOf(false)
 
+    /** El proyecto abierto más arriba en la pila (puede haber pantallas encima, como el formulario de tarea). */
+    val currentProjectId get() = stack.asReversed().firstNotNullOfOrNull { (it.screen as? Screen.Project)?.id }
+
     /** Tareas de todos los proyectos que no están en una fase cerrada (pantalla «Pendientes»). */
     var pending by mutableStateOf<List<Task>>(emptyList())
 
-    /** Pantalla de tarea abierta (alta o edición), con las fases de su proyecto (cada proyecto tiene las suyas). */
-    var editor by mutableStateOf<TaskEditor?>(null)
+    // Pestañas y filtros viven aquí para sobrevivir al cambio de pantalla.
+    var homeSection by mutableStateOf(HomeSection.Dashboard)
 
-    /** Pestaña del inicio (0 = Pendientes, 1 = Proyectos) y de un proyecto (0 = Tablero, 1 = Tabla); viven aquí para sobrevivir al cambio de pantalla. */
-    var homeSection by mutableStateOf(0)
+    /** 0 = Tablero, 1 = Tabla, 2 = Finanzas. */
     var projectTab by mutableStateOf(0)
     var pendingSearch by mutableStateOf("")
     var pendingProjectFilter by mutableStateOf<Int?>(null)
+    var pendingPhaseFilter by mutableStateOf<String?>(null)
+
+    /** Id del responsable; 0 = sin asignar. */
+    var pendingAssigneeFilter by mutableStateOf<Int?>(null)
     var collapsedProjects by mutableStateOf(setOf<Int>())
     var onlyOpenTasks by mutableStateOf(false)
-    private val projectStack = mutableListOf<Int>()
+
+    /** Última cuenta usada al registrar un movimiento. */
+    var lastAccountId: Int
+        get() = prefs.getInt("finance_account", 0)
+        set(value) = prefs.edit().putInt("finance_account", value).apply()
 
     // Descarta respuestas de una carga anterior si el usuario ya abrió otro proyecto.
     private var loadSeq = 0
 
     init {
-        api.onUnauthorized = { resetSession() }
+        // El aviso llega desde el hilo de red.
+        api.onUnauthorized = { viewModelScope.launch { resetSession() } }
         viewModelScope.launch {
             if (api.serverUrl.isNotEmpty()) {
                 try {
                     user = api.me()
-                    loadInitial()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     // sin sesión o servidor inalcanzable: se muestra el login
                 }
+                if (user != null) guard { loadInitial() }
             }
             ready = true
         }
@@ -73,24 +97,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun resetSession() {
         user = null
-        currentProjectId = null
-        projectStack.clear()
-        homeSection = 0
+        stack = listOf(Entry(nextKey++, Screen.Home))
+        homeSection = HomeSection.Dashboard
         projectTab = 0
         pendingSearch = ""
         pendingProjectFilter = null
+        pendingPhaseFilter = null
+        pendingAssigneeFilter = null
         collapsedProjects = emptySet()
         onlyOpenTasks = false
+        includeChildren = false
         projects = emptyList()
         phases = emptyList()
         tasks = emptyList()
         pending = emptyList()
-        editor = null
+        finance.clear()
     }
 
     /** Ejecuta una acción de red mostrando su fallo en `error` en lugar de dejar la excepción sin atender. */
-    private fun guard(block: suspend () -> Unit) {
+    fun guard(block: suspend () -> Unit) {
         viewModelScope.launch {
+            inFlight++
             loading = true
             try {
                 block()
@@ -102,7 +129,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Cualquier otro fallo (respuesta inesperada, etc.) se muestra en lugar de cerrar la app.
                 error = e.message ?: "Error inesperado"
             } finally {
-                loading = false
+                loading = --inFlight > 0
             }
         }
     }
@@ -111,6 +138,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         projects = api.projects()
         users = api.users()
         pending = api.pendingTasks()
+        finance.load()
     }
 
     fun login(server: String, username: String, password: String) = guard {
@@ -134,40 +162,62 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshHome() = guard {
         projects = api.projects()
+        users = api.users()
         pending = api.pendingTasks()
+        finance.load()
     }
 
-    fun editPending(task: Task) = guard { editor = TaskEditor(task, api.phases(task.projectId), task.projectId) }
+    // Navegación
+
+    fun open(screen: Screen) = navigate(stack + Entry(nextKey++, screen))
+
+    /** Vuelve a la pantalla anterior. */
+    fun back() {
+        if (stack.size > 1) navigate(stack.dropLast(1))
+    }
+
+    /** Cierra esa pantalla si sigue en la pila: al terminar de guardar, el usuario puede haber vuelto ya atrás. */
+    fun close(entry: Entry) = navigate(stack.filter { it !== entry })
+
+    /** Tras borrar una cuenta, fuera de la pila todo lo que la mostraba. */
+    fun closeAccount(id: Int) = navigate(
+        stack.filterNot { e ->
+            val s = e.screen
+            (s is Screen.AccountDetail && s.id == id) || (s is Screen.AccountForm && s.id == id)
+        },
+    )
+
+    private fun navigate(next: List<Entry>) {
+        val before = currentProjectId
+        stack = next
+        if (currentProjectId != before) {
+            includeChildren = false
+            phases = emptyList()
+            tasks = emptyList()
+            reload()
+        }
+    }
+
+    fun openProject(id: Int) = open(Screen.Project(id))
+
+    fun editPending(task: Task) = guard { open(Screen.TaskForm(TaskEditor(task, api.phases(task.projectId), task.projectId))) }
 
     /** Abre la pantalla de tarea del proyecto abierto; `task == null` crea una nueva. */
     fun openEditor(task: Task?) {
         val id = currentProjectId ?: return
-        if (phases.isNotEmpty()) editor = TaskEditor(task, phases, id)
+        if (phases.isNotEmpty()) open(Screen.TaskForm(TaskEditor(task, phases, id)))
     }
 
-    fun closeEditor() {
-        editor = null
+    /** Formulario de movimiento; como el global de la web, necesita al menos una cuenta activa. */
+    fun compose(accountId: Int? = null, projectId: Int? = null, transaction: Transaction? = null) {
+        if (transaction == null && finance.activeAccounts.isEmpty()) {
+            error = "Crea primero una cuenta en Finanzas"
+        } else {
+            open(Screen.TransactionForm(transaction, accountId, projectId))
+        }
     }
 
-    /** Entra a un proyecto recordando el actual, para que «atrás» vuelva a él y no al inicio. */
-    fun openProject(id: Int) {
-        currentProjectId?.let { projectStack.add(it) }
-        show(id)
-    }
-
-    /** Vuelve al proyecto anterior o, si no hay, al inicio. */
-    fun back() {
-        show(projectStack.removeLastOrNull())
-    }
-
-    private fun show(id: Int?) {
-        if (id == null) projectStack.clear()
-        currentProjectId = id
-        includeChildren = false
-        phases = emptyList()
-        tasks = emptyList()
-        if (id != null) reload()
-    }
+    // Proyectos y tareas
 
     fun toggleChildren(value: Boolean) {
         includeChildren = value
@@ -180,7 +230,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         guard {
             val p = api.phases(id)
             val t = api.tasks(id, includeChildren)
-            if (seq == loadSeq) {
+            if (seq == loadSeq && id == currentProjectId) {
                 phases = p
                 tasks = t
             }
