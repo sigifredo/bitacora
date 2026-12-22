@@ -49,7 +49,7 @@ Usan una base de datos aparte (`BITACORA_TEST_DB`, por defecto `project_admin`) 
 
 ## App de Android
 
-Cliente nativo en `android/` (Android 16 o superior), sin cambios en el backend. Se compila abriendo la carpeta con Android Studio (JDK 17+, SDK 36) o con `cd android && gradle assembleDebug`; en la pantalla de acceso se indica la dirección del servidor, con su prefijo si lo hay (en el emulador, `http://10.0.2.2:8000`). El APK de release se firma con `android/keystore.properties` (fuera de git). Detalle en [`android/README.md`](android/README.md).
+Cliente nativo en `android/` (Android 16 o superior), sin cambios en el backend. Se compila abriendo la carpeta con Android Studio (JDK 17+, SDK 36) o con `cd android && gradle assembleDebug`. Se conecta a `https://bitacora.sigifredo.dev`; para usar otro servidor se compila con `-PserverUrl=…` (en el emulador, `http://10.0.2.2:8000`). El APK de release se firma con `android/keystore.properties` (fuera de git). Detalle en [`android/README.md`](android/README.md).
 
 ## Modelo
 
