@@ -2,6 +2,26 @@
 
 La versión de la app es independiente de la del backend y el frontend; la vigente está en `android/VERSION` (el `versionCode` se deriva como `mayor*10000 + menor*100 + parche`). Los cambios del backend y el frontend están en [`../CHANGELOG.md`](../CHANGELOG.md).
 
+## [0.4.0] - 2026-12-22
+
+La app alcanza al backend 0.11 en finanzas personales y tablero. No necesita cambios en el backend; la parte de finanzas requiere un servidor 0.10 o posterior.
+
+### Añadido
+
+- Pantalla de inicio con tablero: patrimonio neto, ingresos y gastos de seis meses, presupuesto del mes, próximos pagos, metas, tarjetas de crédito, tareas por atender y proyectos activos.
+- Barra inferior con Inicio, Pendientes, Proyectos y Finanzas.
+- Finanzas: cuentas (con tarjeta de crédito, préstamo con amortización y «Pagar cuota», e inversión con valorizaciones), movimientos con filtros, presupuesto mensual, recurrentes, metas, categorías y reportes.
+- Gráficos propios de columnas, línea, barras y tendencia, con «Ver como tabla» y lectura del valor al tocar.
+- En «Pendientes», los pagos por registrar de los próximos siete días y los filtros por fase y responsable.
+- Pestaña «Finanzas» en cada proyecto, con su costo y el alta de movimientos.
+- Pruebas en la JVM de importes, fechas, lectura de las respuestas de la API y próximos pagos (`gradle testDebugUnitTest`).
+
+### Cambiado
+
+- La app abre en «Inicio» en lugar de «Pendientes».
+- El acceso ya no pide el servidor: la app se conecta a `https://bitacora.sigifredo.dev` (otra dirección se fija al compilar con `-PserverUrl=…`) y el release no permite tráfico sin cifrar.
+- La navegación es una pila de pantallas que conserva filtros y posición al volver.
+
 ## [0.3.1] - 2026-11-08
 
 ### Cambiado
