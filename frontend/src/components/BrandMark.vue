@@ -7,6 +7,8 @@ const props = defineProps({
   size: { type: [Number, String], default: 28 },
   title: { type: String, default: '' },
 });
+// `seq` es el contador del <script> de módulo, que ESLint no ve desde el setup: cada marca necesita un id propio para su clipPath.
+// eslint-disable-next-line no-useless-assignment
 const id = `bm${++seq}`;
 </script>
 

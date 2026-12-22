@@ -45,7 +45,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { isOverdue as overdue } from '../dates.js';
 import { PRIORITY } from '../store.js';
 
@@ -55,7 +55,19 @@ const emit = defineEmits(['open', 'add', 'move']);
 const dragging = ref(null);
 const over = ref({ phaseId: null, index: 0 });
 
-const inPhase = id => props.tasks.filter(t => t.phase_id === id).sort((a, b) => a.position - b.position);
+// Tareas de cada fase, ordenadas: se calcula una vez por cambio de datos y no en cada llamada de cada render.
+const byPhase = computed(() => {
+    const map = new Map(props.phases.map(f => [f.id, []]));
+    for (const t of props.tasks) map.get(t.phase_id)?.push(t);
+    for (const list of map.values()) list.sort((a, b) => a.position - b.position);
+    return map;
+});
+const inPhase = id => byPhase.value.get(id) ?? [];
+
+// `dragover` se dispara decenas de veces por segundo: solo se reasigna (y se vuelve a dibujar) cuando el destino cambia.
+function setOver(phaseId, index) {
+    if (over.value.phaseId !== phaseId || over.value.index !== index) over.value = { phaseId, index };
+}
 
 const phaseIndex = id => props.phases.findIndex(f => f.id === id);
 const adjacent = (id, delta) => props.phases[phaseIndex(id) + delta];
@@ -67,11 +79,11 @@ function step(task, delta) {
 
 function onDragOverCard(e, phaseId, index) {
     const r = e.currentTarget.getBoundingClientRect();
-    over.value = { phaseId, index: e.clientY > r.top + r.height / 2 ? index + 1 : index };
+    setOver(phaseId, e.clientY > r.top + r.height / 2 ? index + 1 : index);
 }
 
 function onDragOverColumn(phaseId) {
-    if (over.value.phaseId !== phaseId) over.value = { phaseId, index: inPhase(phaseId).length };
+    if (over.value.phaseId !== phaseId) setOver(phaseId, inPhase(phaseId).length);
 }
 
 function drop(phaseId) {

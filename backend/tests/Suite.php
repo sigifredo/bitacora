@@ -113,4 +113,38 @@ final class Suite
         self::status(200, $r, 'listar tareas');
         return array_values(array_map(fn ($t) => $t['id'], array_filter($r['body'], fn ($t) => $t['phase_id'] === $phaseId)));
     }
+
+    /** Crea un usuario miembro nuevo y devuelve un cliente con su sesión iniciada. */
+    public static function member(): Client
+    {
+        $u = 'miembro' . random_int(100000, 999999);
+        $r = self::client()->post('/api/users', ['username' => $u, 'name' => 'Miembro', 'email' => "$u@example.com", 'password' => 'clave-segura-1', 'role' => 'member']);
+        self::status(200, $r, 'crear miembro');
+        $c = self::anonymous();
+        self::status(200, $c->post('/api/auth/login', ['username' => $u, 'password' => 'clave-segura-1']), 'login del miembro');
+        return $c;
+    }
+
+    /** Crea una cuenta de finanzas (por defecto, corriente con saldo inicial 0). */
+    public static function account(Client $c, array $extra = []): array
+    {
+        $r = $c->post('/api/finance/accounts', $extra + ['name' => self::name('Cuenta'), 'type' => 'checking', 'opening_date' => '2026-01-01']);
+        self::status(200, $r, 'crear cuenta');
+        return $r['body'];
+    }
+
+    /** Crea un movimiento (tipo `expense` por defecto, fecha fija). */
+    public static function transaction(Client $c, int $accountId, array $extra = []): array
+    {
+        $r = $c->post('/api/finance/transactions', $extra + ['type' => 'expense', 'account_id' => $accountId, 'date' => '2026-03-10', 'amount' => 1000]);
+        self::status(200, $r, 'crear movimiento');
+        return $r['body'];
+    }
+
+    public static function balance(Client $c, int $accountId): int
+    {
+        $r = $c->get("/api/finance/accounts/$accountId");
+        self::status(200, $r, 'leer cuenta');
+        return $r['body']['balance'];
+    }
 }

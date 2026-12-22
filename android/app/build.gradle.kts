@@ -10,6 +10,9 @@ plugins {
 val appVersion = rootProject.file("VERSION").readText().trim()
 val (vMajor, vMinor, vPatch) = appVersion.split(".").map { it.toInt() }
 
+// Servidor al que se conecta la app, con el prefijo de despliegue si lo hay. Para desarrollo: -PserverUrl=http://10.0.2.2:8000
+val serverUrl = (findProperty("serverUrl") as String? ?: "https://bitacora.sigifredo.dev").trimEnd('/')
+
 android {
     namespace = "app.bitacora"
     compileSdk = 36
@@ -20,6 +23,9 @@ android {
         targetSdk = 36
         versionCode = vMajor * 10000 + vMinor * 100 + vPatch
         versionName = appVersion
+        buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
+        // HTTP sin cifrar solo cuando se compila contra un servidor http://.
+        manifestPlaceholders["cleartext"] = serverUrl.startsWith("http://")
         // La app solo está en español: se descartan las traducciones que traen las librerías.
         resourceConfigurations += listOf("es")
     }
@@ -86,4 +92,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // Pruebas en la JVM. `org.json` viene con Android, pero en las pruebas locales es un esqueleto que lanza excepciones.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

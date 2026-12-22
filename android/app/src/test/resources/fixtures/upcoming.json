@@ -1,0 +1,31 @@
+{
+    "loans": [
+        {
+            "account_id": 4,
+            "next": {
+                "n": 1,
+                "date": "2026-12-24",
+                "payment": 98975749,
+                "interest": 28491497,
+                "capital": 70484252,
+                "balance": 1929515748,
+                "paid": false
+            },
+            "total": 24
+        }
+    ],
+    "cards": [
+        {
+            "account_id": 3,
+            "used": 35000000,
+            "available": 265000000,
+            "statement_date": "2026-12-15",
+            "next_statement_date": "2027-01-15",
+            "statement_balance": 35000000,
+            "payments_since": 0,
+            "due_amount": 35000000,
+            "payment_date": "2027-01-05",
+            "days_to_payment": 14
+        }
+    ]
+}

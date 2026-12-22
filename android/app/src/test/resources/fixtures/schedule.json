@@ -1,0 +1,233 @@
+{
+    "payment": 98975749,
+    "debt": 2000000000,
+    "paid_count": 0,
+    "next": {
+        "n": 1,
+        "date": "2026-12-24",
+        "payment": 98975749,
+        "interest": 28491497,
+        "capital": 70484252,
+        "balance": 1929515748,
+        "paid": false
+    },
+    "rows": [
+        {
+            "n": 1,
+            "date": "2026-12-24",
+            "payment": 98975749,
+            "interest": 28491497,
+            "capital": 70484252,
+            "balance": 1929515748,
+            "paid": false
+        },
+        {
+            "n": 2,
+            "date": "2027-01-24",
+            "payment": 98975749,
+            "interest": 27487396,
+            "capital": 71488353,
+            "balance": 1858027395,
+            "paid": false
+        },
+        {
+            "n": 3,
+            "date": "2027-02-24",
+            "payment": 98975749,
+            "interest": 26468991,
+            "capital": 72506758,
+            "balance": 1785520637,
+            "paid": false
+        },
+        {
+            "n": 4,
+            "date": "2027-03-24",
+            "payment": 98975749,
+            "interest": 25436078,
+            "capital": 73539671,
+            "balance": 1711980966,
+            "paid": false
+        },
+        {
+            "n": 5,
+            "date": "2027-04-24",
+            "payment": 98975749,
+            "interest": 24388450,
+            "capital": 74587299,
+            "balance": 1637393667,
+            "paid": false
+        },
+        {
+            "n": 6,
+            "date": "2027-05-24",
+            "payment": 98975749,
+            "interest": 23325898,
+            "capital": 75649851,
+            "balance": 1561743816,
+            "paid": false
+        },
+        {
+            "n": 7,
+            "date": "2027-06-24",
+            "payment": 98975749,
+            "interest": 22248209,
+            "capital": 76727540,
+            "balance": 1485016276,
+            "paid": false
+        },
+        {
+            "n": 8,
+            "date": "2027-07-24",
+            "payment": 98975749,
+            "interest": 21155168,
+            "capital": 77820581,
+            "balance": 1407195695,
+            "paid": false
+        },
+        {
+            "n": 9,
+            "date": "2027-08-24",
+            "payment": 98975749,
+            "interest": 20046556,
+            "capital": 78929193,
+            "balance": 1328266502,
+            "paid": false
+        },
+        {
+            "n": 10,
+            "date": "2027-09-24",
+            "payment": 98975749,
+            "interest": 18922150,
+            "capital": 80053599,
+            "balance": 1248212903,
+            "paid": false
+        },
+        {
+            "n": 11,
+            "date": "2027-10-24",
+            "payment": 98975749,
+            "interest": 17781727,
+            "capital": 81194022,
+            "balance": 1167018881,
+            "paid": false
+        },
+        {
+            "n": 12,
+            "date": "2027-11-24",
+            "payment": 98975749,
+            "interest": 16625057,
+            "capital": 82350692,
+            "balance": 1084668189,
+            "paid": false
+        },
+        {
+            "n": 13,
+            "date": "2027-12-24",
+            "payment": 98975749,
+            "interest": 15451910,
+            "capital": 83523839,
+            "balance": 1001144350,
+            "paid": false
+        },
+        {
+            "n": 14,
+            "date": "2028-01-24",
+            "payment": 98975749,
+            "interest": 14262051,
+            "capital": 84713698,
+            "balance": 916430652,
+            "paid": false
+        },
+        {
+            "n": 15,
+            "date": "2028-02-24",
+            "payment": 98975749,
+            "interest": 13055240,
+            "capital": 85920509,
+            "balance": 830510143,
+            "paid": false
+        },
+        {
+            "n": 16,
+            "date": "2028-03-24",
+            "payment": 98975749,
+            "interest": 11831239,
+            "capital": 87144510,
+            "balance": 743365633,
+            "paid": false
+        },
+        {
+            "n": 17,
+            "date": "2028-04-24",
+            "payment": 98975749,
+            "interest": 10589800,
+            "capital": 88385949,
+            "balance": 654979684,
+            "paid": false
+        },
+        {
+            "n": 18,
+            "date": "2028-05-24",
+            "payment": 98975749,
+            "interest": 9330676,
+            "capital": 89645073,
+            "balance": 565334611,
+            "paid": false
+        },
+        {
+            "n": 19,
+            "date": "2028-06-24",
+            "payment": 98975749,
+            "interest": 8053615,
+            "capital": 90922134,
+            "balance": 474412477,
+            "paid": false
+        },
+        {
+            "n": 20,
+            "date": "2028-07-24",
+            "payment": 98975749,
+            "interest": 6758361,
+            "capital": 92217388,
+            "balance": 382195089,
+            "paid": false
+        },
+        {
+            "n": 21,
+            "date": "2028-08-24",
+            "payment": 98975749,
+            "interest": 5444655,
+            "capital": 93531094,
+            "balance": 288663995,
+            "paid": false
+        },
+        {
+            "n": 22,
+            "date": "2028-09-24",
+            "payment": 98975749,
+            "interest": 4112235,
+            "capital": 94863514,
+            "balance": 193800481,
+            "paid": false
+        },
+        {
+            "n": 23,
+            "date": "2028-10-24",
+            "payment": 98975749,
+            "interest": 2760833,
+            "capital": 96214916,
+            "balance": 97585565,
+            "paid": false
+        },
+        {
+            "n": 24,
+            "date": "2028-11-24",
+            "payment": 98975744,
+            "interest": 1390179,
+            "capital": 97585565,
+            "balance": 0,
+            "paid": false
+        }
+    ],
+    "total_interest": 375417971
+}

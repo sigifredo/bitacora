@@ -73,4 +73,26 @@ return [
         }
         Suite::status(422, $c->delete("/api/phases/{$phases[0]['id']}"), 'última fase');
     },
+    'fases: un move_to que no es un id válido da 422' => function () {
+        $c = Suite::client();
+        $p = Suite::project($c);
+        $phases = Suite::phases($c, $p['id']);
+        Suite::task($c, $p['id'], ['phase_id' => $phases[0]['id']]);
+        foreach (['x', '-1', '0', '1.5'] as $bad) {
+            Suite::status(422, $c->request('DELETE', "/api/phases/{$phases[0]['id']}?move_to=$bad"), "move_to=$bad");
+        }
+        Suite::same(4, count(Suite::phases($c, $p['id'])), 'no se borró nada');
+        Suite::status(200, $c->request('DELETE', "/api/phases/{$phases[0]['id']}?move_to={$phases[1]['id']}"), 'con un destino válido sí');
+    },
+    'fases: reordenar rechaza listas con ids inválidos, repetidos o incompletos y no cambia el orden' => function () {
+        $c = Suite::client();
+        $p = Suite::project($c);
+        $ids = array_column(Suite::phases($c, $p['id']), 'id');
+        foreach ([['x', 1, 2, 3], [0, ...array_slice($ids, 1)], [$ids[0], $ids[0], $ids[2], $ids[3]], array_slice($ids, 1), [...$ids, 99999999], ['a' => $ids[0]]] as $bad) {
+            Suite::status(422, $c->put("/api/projects/{$p['id']}/phases/order", ['ids' => $bad]), 'ids ' . json_encode($bad));
+        }
+        Suite::same($ids, array_column(Suite::phases($c, $p['id']), 'id'), 'el orden sigue igual');
+        Suite::status(200, $c->put("/api/projects/{$p['id']}/phases/order", ['ids' => array_reverse($ids)]), 'la lista completa sí');
+        Suite::same(array_reverse($ids), array_column(Suite::phases($c, $p['id']), 'id'), 'orden invertido');
+    },
 ];

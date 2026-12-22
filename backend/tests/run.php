@@ -7,14 +7,11 @@ declare(strict_types=1);
 // Base de pruebas: variable BITACORA_TEST_DB (por defecto `project_admin`, sobre la que el usuario de
 // desarrollo tiene permisos). El usuario de la base debe poder crearla o ya tenerla.
 $root = dirname(__DIR__);
-foreach (['Db', 'Http', 'Auth'] as $f) {
-    require_once "$root/src/$f.php";
-}
+require_once "$root/src/bootstrap.php";
 foreach (['Client', 'Suite', 'Env'] as $f) {
     require_once __DIR__ . "/$f.php";
 }
 
-Db::loadEnvFile("$root/.env");
 $testDb = Env::testDatabase();
 // Todo lo que corra en este proceso (y el servidor hijo) usa la base de pruebas.
 putenv("DB_NAME=$testDb");

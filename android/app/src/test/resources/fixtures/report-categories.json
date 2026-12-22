@@ -1,0 +1,21 @@
+{
+    "items": [
+        {
+            "category_id": 3,
+            "name": "Mercado",
+            "color": "#5b8a4a",
+            "spent": 286250350,
+            "own": 285000300,
+            "children": [
+                {
+                    "category_id": 17,
+                    "name": "Frutas",
+                    "color": "#5b8a4a",
+                    "spent": 1250050
+                }
+            ]
+        }
+    ],
+    "uncategorized": 85000000,
+    "total": 371250350
+}

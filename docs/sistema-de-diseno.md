@@ -49,6 +49,8 @@ El modo claro es cálido (papel y tinta) y el oscuro es frío, de azul grisáceo
 | `--signal` | `#8E1F31` | `#D64A5C` | Elementos gráficos (solapa, marcadores) |
 | `--danger` | `#C2371B` | `#FF9A85` | Todo lo destructivo y los errores |
 | `--on-danger` | `#FFFFFF` | `#1B0A0E` | Texto sobre `--danger` |
+| `--pos` | `#2F6B3A` | `#86D39A` | Solo cifras de dinero a favor (ingresos); la única excepción a «sin verde». Las deudas y los saldos negativos usan `--danger` y los gastos, `--text` |
+| `--chart-income`, `--chart-expense`, `--chart-net` | `#257DE0`, `#F47230`, `#6A4CE2` | `#338CED`, `#E76624`, `#9887EF` | Series de los gráficos: ingresos (azul), gastos (naranja) y patrimonio (violeta). Validadas con `validate_palette.js` sobre `--panel`: el naranja claro queda en 2,79:1, por eso cada gráfico ofrece vista de tabla y tooltip |
 | `--overlay`, `--shadow-pop` | Tinta al 45 % y sombra de capa | Negro al 55 % | Telón de modales y sombra de capas flotantes |
 
 Además existen `--radius-row` (4 px), `--radius-control` y `--radius-card` (8 px), `--radius-panel` (12 px), `--radius-modal` (14 px), la escala de espacio `--s-1` a `--s-6` (múltiplos de 4 px), `--font-ui`, `--font-mono`, `--t-fast` (120 ms), `--t-base` (200 ms) y `--ease`.
@@ -91,6 +93,18 @@ Las superficies son planas: el único recurso de profundidad es el borde de 1 px
 - **Inicio de sesión.** Tarjeta con radio 14 px y relleno 28 px, isotipo de 64 px y la palabra «Bitácora» debajo; el pie con la versión usa `--font-mono`.
 - **Estados vacíos y mensajes.** Una oración en `--muted` con la acción siguiente, sin ilustraciones ni emojis. Los errores van en `--danger` con la causa y qué hacer. La confirmación de éxito es texto breve en `--text` que desaparece solo, sin verde.
 
+## Gráficos
+
+Gráficos SVG propios, sin dependencias, en `components/charts/` (`ColumnChart`, `LineChart`, `BarList`, `Sparkline`) dentro de un `ChartCard`. Reglas:
+
+- **El color sigue a la entidad, no al orden.** Ingresos siempre azul, gastos siempre naranja, patrimonio violeta; un filtro nunca repinta lo que sigue visible. Los colores de estado (`--danger`, `--pos`) no se usan como serie.
+- **Una forma por trabajo.** Columnas agrupadas para dos series por mes, línea de una serie para el patrimonio, barras horizontales ordenadas de mayor a menor y de una sola tonalidad para el reparto por categoría (nunca dona), cifra grande para el dato principal y sparkline para su tendencia. Sin doble eje.
+- **Marcas finas.** Columnas de 24 px como máximo con el extremo de datos redondeado a 4 px y la base recta, 2 px de aire entre columnas; líneas de 2 px; punto final de 8 px con un anillo de 2 px del color de la superficie; área al 10 %; rejilla de 1 px sólida en `--line` y base en `--line-strong`.
+- **Texto en tinta, no en el color de la serie.** Ejes, valores y leyendas usan `--text` y `--muted`; la identidad la da la marca de color al lado. Leyenda con dos o más series; con una, el título basta. Solo se rotula el último punto de la línea; el resto va en el tooltip.
+- **Interacción por defecto.** Tooltip al pasar el cursor o enfocar con el teclado (cada grupo de columnas es un destino de foco), con el valor en negrita y el nombre de la serie en `--muted`, y botón «Ver como tabla» en cada tarjeta, de modo que ningún dato dependa solo del color o del tooltip.
+- **Filtro único arriba.** En Reportes un periodo (3, 6, 12 o 24 meses) acota todas las tarjetas; mientras recarga, los gráficos se quedan a menor opacidad en lugar de saltar.
+- **Una sola cifra grande por vista** (el patrimonio del tablero, 48 px, sin cifras tabulares).
+
 ## Voz
 
 Español neutro, trato de tú, sin voseo ni usted. Oraciones breves y verbo de acción en los botones («Nueva tarea», «Guardar», «Eliminar», «Cancelar»), nunca «Aceptar» ni «Sí». Comillas angulares «…» para citar nombres o símbolos. Sin signos de exclamación, emojis ni lenguaje de marketing. Estados y roles: Activo, En pausa, Completado, Archivado; Baja, Normal, Alta, Urgente; Administrador, Miembro. La única tagline autorizada, opcional en la pantalla de acceso y en metadatos, es «El lugar donde quedaste».
@@ -103,6 +117,8 @@ Ningún significado depende solo del color: la prioridad lleva texto, la fase ce
 
 - `ui/theme/Color.kt` define `BitacoraColors` (los mismos tokens, claro y oscuro), `ui/theme/Theme.kt` el `BitacoraTheme` sin color dinámico de Material You (con las formas de 4, 8, 8, 12 y 14 dp) y `ui/theme/Type.kt` la tipografía con Instrument Sans (TTF estáticos en `res/font/`, licencia OFL). Se accede a los tokens extra con `BitacoraTheme.colors`.
 - Tarjetas con `containerColor = panel`, borde de 1 dp en `line`, sin elevación y forma `medium`. Botón principal con `primary`, uno por pantalla; destructivo con `error` y texto de acción; campos con borde `outline` y forma `small`. Progreso de 6 dp con extremos redondeados, pista `line`. Diálogos con forma `extraLarge`.
+- Navegación con una barra inferior de cuatro destinos (Inicio, Pendientes, Proyectos, Finanzas). Las pantallas secundarias usan `BackScaffold` y los formularios `FormScaffold`, con «Guardar» en la barra superior. Los componentes compartidos están en `ui/Components.kt` y `ui/Fields.kt`.
+- Los gráficos de `ui/charts/` se dibujan con `Canvas` y siguen las reglas de «Gráficos», con estas diferencias táctiles: el valor se lee al tocar (en lugar del tooltip) y cada gráfico lleva su descripción para TalkBack. La cifra grande se reduce lo necesario para caber en una línea, porque un importe no se recorta.
 - `ui/theme/CornerFlap.kt` ofrece `Modifier.cornerFlap(color)` para la solapa de una tarjeta activa (uso: `Modifier.clip(MaterialTheme.shapes.medium).cornerFlap(BitacoraTheme.colors.signal)`). La app todavía no tiene el concepto de tarjeta activa, así que no se usa.
 - Íconos y marca en `res/`: ícono adaptable (`ic_launcher_foreground`, `ic_launcher_monochrome` para el ícono temático de Android 13, fondo `#F6F0E3`), `ic_bitacora_mark` con variante `drawable-night` para la pantalla de acceso, y `ic_stat_bitacora` para notificaciones. Los vectores usan las mismas rutas del isotipo en un lienzo de 96.
 - La actividad llama a `enableEdgeToEdge()` y el fondo de ventana (`#F6F0E3` o `#0F1419`) sigue el modo del sistema (`values/themes.xml` y `values-night/themes.xml`).
@@ -118,4 +134,4 @@ Ningún significado depende solo del color: la prioridad lleva texto, la fase ce
 
 ## Comprobaciones
 
-En la web: `pnpm build` sin errores; `grep -RniE "#[0-9a-f]{3,8}\b|rgba?\(" frontend/src` solo debe devolver el bloque de tokens, `BrandMark.vue` y la lista de colores de fase; revisión visual a 1280, 860 y 390 px en claro y oscuro; foco visible por teclado en todos los controles. En Android: `gradle assembleDebug` compila, el ícono se ve bien en lanzadores circulares y de cuadrado redondeado, y las pantallas se revisan en claro y oscuro con la fuente del sistema al 100 % y al 130 %.
+En la web: `pnpm build` sin errores; `grep -RniE "#[0-9a-f]{3,8}\b|rgba?\(" frontend/src` solo debe devolver el bloque de tokens, `BrandMark.vue` y la lista de colores de fase; revisión visual a 1280, 860 y 390 px en claro y oscuro; foco visible por teclado en todos los controles. En Android: `gradle testDebugUnitTest assembleDebug` pasa, el ícono se ve bien en lanzadores circulares y de cuadrado redondeado, y las pantallas se revisan en claro y oscuro con la fuente del sistema al 100 % y al 130 %.

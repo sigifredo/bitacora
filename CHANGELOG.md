@@ -3,6 +3,62 @@
 Cambios relevantes del backend y el frontend (comparten versión). La app de Android tiene su propio registro en [`android/CHANGELOG.md`](android/CHANGELOG.md).
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); la versión vigente está en `backend/VERSION`.
 
+## [0.11.0] - 2026-12-21
+
+### Añadido
+
+- Categorías predeterminadas «Viajes» (gasto) y «Pasantía» (ingreso): se siembran solo a quien aún no tiene categorías; quien ya las tiene las crea desde «Categorías».
+- `GET /api/finance/upcoming`: la próxima cuota de cada préstamo y el estado de cada tarjeta de crédito en una sola petición; el tablero y «Tareas pendientes» dejan de pedirlos uno por uno.
+- Variable `APP_TIMEZONE` del `.env` (por defecto `America/Bogota`): zona con la que el servidor calcula «hoy», el mes actual y las fechas por defecto, en lugar de la del `php.ini` del hosting.
+- Integración continua en GitHub Actions (sintaxis, PHPStan, pruebas de la API con MariaDB 11, ESLint y build), `pnpm lint` y `backend/phpstan.neon`.
+
+### Cambiado
+
+- En los formularios de movimiento y de recurrente, «Beneficiario» pasa a llamarse «Concepto»; la clave de la API sigue siendo `payee`.
+- Las vistas se cargan bajo demanda: el JavaScript inicial baja de 235 KB a 145 KB.
+- Los archivos de `assets/` se sirven con caché de un año (`immutable`) e `index.html` con `no-cache`.
+- El backend carga sus clases con un autoload (`src/bootstrap.php`) y `Http.php` se separa en `HttpError.php`, `Router.php` y `Validate.php`.
+- Los recuentos de tareas de los proyectos se calculan con dos consultas planas en lugar de un CTE de clausura; reordenar tareas, fases y cuentas usa una sola sentencia.
+- Tras guardar un movimiento, una categoría, una meta o una recurrente, la interfaz recarga solo las partes de finanzas afectadas.
+
+### Corregido
+
+- `phase_id`, `move_to` e `index` inválidos (texto, 0, negativos) dan 422 en lugar de enviar la tarea a la primera fase.
+- Mover un proyecto comprueba el ciclo dentro de la transacción y con el proyecto y el padre bloqueados, de modo que dos reubicaciones simultáneas no pueden crear uno.
+- Las metas, el presupuesto y los pagos sin fecha explícita usan la fecha de la zona configurada y no la del sistema; el frontend envía su fecha local al pedir las metas.
+- Una respuesta 405 incluye la cabecera `Allow`, un fallo al codificar el JSON responde 500 limpio y un fallo de red muestra «No se pudo conectar con el servidor».
+
+### Notas de actualización
+
+- Sin cambios de esquema respecto a 0.10.0. Una base que viene de 0.9.0 o anterior no tiene las siete tablas `fi_*` del módulo de finanzas: se crean importando el bloque «Finanzas personales» del final de `schema.sql`, o se carga el esquema completo en una base vacía.
+- Añadir `APP_TIMEZONE=America/Bogota` al `.env` es opcional (es el valor por defecto). Al subir el backend hay que subir también los archivos nuevos de `src/` (`bootstrap.php`, `HttpError.php`, `Router.php`, `Validate.php` y `Controllers/UpcomingController.php`), borrar `src/Http.php` y reemplazar `public/.htaccess` (ahora fija la caché de `assets/` e `index.html`).
+
+## [0.10.0] - 2026-12-21
+
+### Añadido
+
+- Módulo de finanzas personales, privado por usuario (nadie más lo ve, tampoco un administrador). Cuentas de efectivo, corrientes, de ahorros, tarjetas de crédito, préstamos, inversiones y otras, con saldo inicial y saldo calculado; categorías de gasto e ingreso con un nivel de subcategorías (se siembran unas predeterminadas la primera vez); movimientos de gasto, ingreso y transferencia entre cuentas (dos patas enlazadas que se crean, editan y borran juntas) con concepto, nota y proyecto opcional; filtros por cuenta, tipo, categoría, fechas, proyecto y texto, con totales de ingresos y gastos sin contar transferencias.
+- API bajo `/api/finance/accounts`, `/api/finance/categories` y `/api/finance/transactions`. Los importes son enteros en centavos de peso (COP); un importe decimal o en texto se rechaza con 422. Una referencia a una cuenta o categoría de otro usuario responde 404.
+- Presupuesto mensual por categoría de gasto: límite por mes, lo gastado (neto de reembolsos y sin contar transferencias), lo disponible y una barra de avance; las categorías pueden acumular el sobrante o el exceso al mes siguiente; «Copiar del mes anterior» rellena los límites que faltan. Cada categoría se presupuesta por separado: el gasto de una categoría padre no incluye el de sus subcategorías.
+- Recurrentes: gastos, ingresos y transferencias que se repiten cada semana, 2 semanas, mes o año. Al llegar la fecha aparecen como «por registrar» (con un contador en la barra lateral) y se registran, se ajustan en importe y fecha, o se omiten; no hay tareas programadas, así que nada se crea solo. Las mensuales y anuales conservan el día de referencia (el 31 pasa a 28 en febrero y vuelve a 31 en marzo).
+- Tarjetas de crédito: en la vista de la cuenta se muestran el cupo usado y disponible, el último corte con lo que se debía, los abonos desde entonces, lo que falta por pagar y los días para la fecha límite.
+- Tablero de inicio (`/`) con el patrimonio neto y su tendencia de 6 meses, ingresos y gastos de los últimos 6 meses, el presupuesto del mes, próximos pagos y recurrentes por registrar, tarjetas de crédito, tareas vencidas o de los próximos 7 días y el progreso de los proyectos activos. Las tareas pendientes pasan a `/pendientes`.
+- Reportes (`/finanzas/reportes`) con un periodo de 3, 6, 12 o 24 meses: ingresos y gastos por mes, patrimonio neto al cierre de cada mes y gasto por categoría. Cada gráfico tiene tooltip, navegación con teclado y vista de tabla.
+- Metas de ahorro (`/finanzas/metas`): un objetivo con monto y fecha opcional, respaldado por una cuenta (lo ahorrado es lo que vale la cuenta) o por los gastos que marques con la meta al registrarlos, y enlazable a un proyecto. Muestra el avance, lo que falta y cuánto ahorrar al mes hasta la fecha; el tablero muestra las más avanzadas.
+- Préstamos: tabla de amortización de cuota fija con la tasa efectiva anual, plazo y fecha de inicio de la cuenta; la próxima cuota, la deuda y las cuotas pagadas se ven en la cuenta, y «Pagar cuota» registra la transferencia de capital desde otra cuenta y el gasto de intereses (con las cifras del banco editables). La próxima cuota aparece en «Próximos pagos» del tablero.
+- Inversiones y CDT: valorizaciones por fecha, ganancia frente a lo aportado con su porcentaje, gráfico del valor y proyección al vencimiento con la tasa EA. El patrimonio (resumen, barra lateral, tablero y reporte por mes) cuenta una inversión por su valor y no por lo aportado.
+- Rutas `/api/finance/goals`, `/api/finance/accounts/{id}/schedule`, `/payment` y `/valuations`, y `/api/finance/valuations/{id}`. Las cuentas devuelven además `value`, `gain` y `valued_on`.
+- En la ficha de un proyecto, una pestaña «Finanzas» con gastos, ingresos y neto de lo que registraste contra él y sus subproyectos, la lista de movimientos y «+ Movimiento» con el proyecto ya elegido; el resto de usuarios no ve tus movimientos aunque el proyecto sea compartido. `GET /api/finance/transactions` acepta `include_children=1` junto con `project_id`.
+- Al eliminar un proyecto, si tienes movimientos atribuidos a él o a sus subproyectos, la interfaz pregunta si se eliminan también o se conservan sin proyecto (`DELETE /api/projects/{id}?finance=delete` borra solo los del usuario actual, con la otra pata de cada transferencia; sin el parámetro se conservan y el saldo no cambia).
+- «Tareas pendientes» (`/pendientes`) muestra arriba los pagos por registrar: recurrentes y cuotas de préstamos vencidos o de los próximos 7 días.
+- Interfaz: sección «Finanzas» en la barra lateral con las cuentas y sus saldos, resumen con patrimonio neto agrupado por tipo de cuenta, vista de cuenta, vista de movimientos, categorías y formulario de movimiento rápido con «Guardar y añadir otro». Nuevos tokens de color `--pos` y de gráficos (`--chart-income`, `--chart-expense`, `--chart-net`); las reglas de gráficos están en el sistema de diseño.
+- Guía [`docs/iniciar-backend.md`](docs/iniciar-backend.md) para instalar y arrancar el backend en una máquina local.
+
+### Notas de actualización
+
+- Cambio de esquema: siete tablas nuevas con prefijo `fi_` (`fi_accounts`, `fi_categories`, `fi_goals`, `fi_recurring`, `fi_transactions`, `fi_budgets`, `fi_valuations`). En una base existente basta importar el bloque «Finanzas personales» al final de `schema.sql` (no toca las tablas anteriores); en una base vacía se importa el archivo completo.
+- La app de Android no cambia: las rutas existentes siguen igual.
+
 ## [0.9.0] - 2026-11-07
 
 ### Cambiado

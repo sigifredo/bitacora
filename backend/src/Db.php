@@ -91,8 +91,10 @@ final class Db
             $pdo->commit();
             return $result;
         } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
+            try {
                 $pdo->rollBack();
+            } catch (PDOException) {
+                // Sin transacción activa (un commit implícito o una conexión perdida): lo que importa es la excepción original.
             }
             throw $e;
         }
@@ -106,6 +108,41 @@ final class Db
     public static function nextPosition(string $table, string $where, array $params = []): int
     {
         return (int) self::one("SELECT COALESCE(MAX(position), -1) + 1 AS n FROM $table WHERE $where FOR UPDATE", $params)['n'];
+    }
+
+    /**
+     * Fija `position` de las filas `$ids` según su orden en la lista (desde `$start`), con una sola sentencia. `$table` es un nombre
+     * fijo del código y los ids se fuerzan a entero, por eso se escriben dentro del SQL: sin límite de parámetros ni una sentencia por fila.
+     *
+     * @param array<int, int|string> $ids
+     */
+    public static function renumber(string $table, array $ids, int $start = 0): void
+    {
+        if (!$ids) {
+            return;
+        }
+        $cases = '';
+        foreach (array_values($ids) as $i => $id) {
+            $cases .= ' WHEN ' . (int) $id . ' THEN ' . ($start + $i);
+        }
+        self::run("UPDATE $table SET position = CASE id$cases END WHERE id IN (" . implode(',', array_map('intval', $ids)) . ')');
+    }
+
+    /**
+     * Reordena un grupo de filas: `$ids` debe ser la lista completa del grupo (las filas de `$table` que cumplen `$scopeSql`, fragmento
+     * fijo del código) en el nuevo orden; si falta, sobra o se repite alguna, 422 con `$mismatch`. Bloquea las filas del grupo, así que
+     * debe llamarse dentro de una transacción.
+     *
+     * @param array<int, mixed> $scopeParams
+     * @param array<int, int> $ids
+     */
+    public static function reorder(string $table, string $scopeSql, array $scopeParams, array $ids, string $mismatch): void
+    {
+        $current = array_map('intval', array_column(self::all("SELECT id FROM $table WHERE $scopeSql FOR UPDATE", $scopeParams), 'id'));
+        if (count(array_unique($ids)) !== count($ids) || count($ids) !== count($current) || array_diff($ids, $current)) {
+            throw new HttpError(422, $mismatch);
+        }
+        self::renumber($table, $ids);
     }
 
     public static function insertId(): int

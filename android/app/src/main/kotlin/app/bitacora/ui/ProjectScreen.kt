@@ -1,15 +1,15 @@
 package app.bitacora.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,18 +19,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -42,283 +37,48 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
-import app.bitacora.R
-import app.bitacora.ui.theme.BitacoraTheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.ui.text.style.TextAlign
 import app.bitacora.AppViewModel
-import app.bitacora.BuildConfig
-import app.bitacora.data.ApiException
-import androidx.compose.runtime.LaunchedEffect
-import java.time.LocalDate
+import app.bitacora.Entry
 import app.bitacora.data.Phase
 import app.bitacora.data.Project
+import app.bitacora.data.ProjectCosts
 import app.bitacora.data.Task
+import app.bitacora.data.formatMoney
 import app.bitacora.data.priorityRank
+import app.bitacora.data.todayIso
+import app.bitacora.ui.finance.TransactionListUi
+import app.bitacora.ui.finance.rememberTransactionList
+import app.bitacora.ui.finance.transactionList
+import app.bitacora.ui.theme.BitacoraTheme
 import kotlinx.coroutines.launch
 
-fun parseColor(hex: String): Color = try {
-    Color(android.graphics.Color.parseColor(hex))
-} catch (_: IllegalArgumentException) {
-    Color.Gray
-}
-
-@Composable
-fun ErrorDialog(vm: AppViewModel) {
-    val message = vm.error ?: return
-    AlertDialog(
-        onDismissRequest = { vm.error = null },
-        confirmButton = { TextButton({ vm.error = null }) { Text("Cerrar") } },
-        text = { Text(message) },
-    )
-}
-
-@Composable
-fun LoginScreen(vm: AppViewModel) {
-    var server by rememberSaveable { mutableStateOf(vm.api.serverUrl) }
-    var username by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Image(painterResource(R.drawable.ic_bitacora_mark), contentDescription = null, modifier = Modifier.size(64.dp).align(Alignment.CenterHorizontally))
-        Spacer(Modifier.height(12.dp))
-        Text("Bitácora", Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(24.dp))
-        OutlinedTextField(
-            server, { server = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Servidor") }, placeholder = { Text("https://midominio.com/bitacora") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        )
-        OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true, shape = MaterialTheme.shapes.small, label = { Text("Usuario") })
-        OutlinedTextField(
-            password, { password = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true, label = { Text("Contraseña") },
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        )
-        Button(
-            { vm.login(server, username.trim(), password) },
-            Modifier.fillMaxWidth().padding(top = 16.dp),
-            enabled = !vm.loading && server.isNotBlank() && username.isNotBlank() && password.isNotEmpty(),
-        ) { Text(if (vm.loading) "Entrando…" else "Entrar") }
-        Text(
-            "v${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth().padding(top = 24.dp), textAlign = TextAlign.Center,
-            color = BitacoraTheme.colors.muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
-        )
-    }
-}
-
-/** Muestra la versión de la app y la del backend (consultada al abrir el diálogo). */
-@Composable
-private fun AboutDialog(vm: AppViewModel, onDismiss: () -> Unit) {
-    var backend by remember { mutableStateOf<String?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        try {
-            backend = vm.api.version()
-        } catch (_: ApiException) {
-            failed = true
-        }
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onDismiss) { Text("Cerrar") } },
-        title = { Text("Acerca de Bitácora") },
-        text = {
-            Column {
-                Text("Versión: v${BuildConfig.VERSION_NAME}")
-                Text("Backend: " + (backend?.let { "v$it" } ?: if (failed) "no disponible" else "consultando…"))
-            }
-        },
-    )
-}
-
-/** Inicio: «Pendientes» (todas las tareas sin cerrar) y «Proyectos», con «Acerca de» en el menú. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProjectsScreen(vm: AppViewModel) {
-    var menu by remember { mutableStateOf(false) }
-    var about by remember { mutableStateOf(false) }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (vm.homeSection == 0) "Tareas pendientes" else "Proyectos") },
-                actions = {
-                    IconButton({ vm.refreshHome() }) { Icon(Icons.Default.Refresh, "Actualizar") }
-                    IconButton({ vm.logout() }) { Icon(Icons.AutoMirrored.Filled.Logout, "Cerrar sesión") }
-                    Box {
-                        IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Más opciones") }
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem(text = { Text("Acerca de...") }, onClick = { menu = false; about = true })
-                        }
-                    }
-                },
-            )
-        },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(vm.homeSection == 0, { vm.homeSection = 0 }, { Icon(Icons.Default.Checklist, null) }, label = { Text("Pendientes") })
-                NavigationBarItem(vm.homeSection == 1, { vm.homeSection = 1 }, { Icon(Icons.Default.Folder, null) }, label = { Text("Proyectos") })
-            }
-        },
-    ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
-            if (vm.homeSection == 0) PendingList(vm) else ProjectTree(vm)
-        }
-    }
-    if (about) AboutDialog(vm) { about = false }
-}
-
-/** Equivale a la tabla de la página principal de la web: filtros por texto y proyecto, urgentes primero. */
-@Composable
-private fun PendingList(vm: AppViewModel) {
-    var search by vm::pendingSearch
-    var projectId by vm::pendingProjectFilter
-    var menu by remember { mutableStateOf(false) }
-    val today = remember { todayIso() }
-    val projectNames = remember(vm.pending) { vm.pending.associate { it.projectId to it.projectName } }
-    val rows = vm.pending.filter {
-        (projectId == null || it.projectId == projectId) && (search.isBlank() || it.title.contains(search.trim(), ignoreCase = true))
-    }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(search, { search = it }, Modifier.weight(1f), singleLine = true, shape = MaterialTheme.shapes.small, placeholder = { Text("Buscar tarea…") })
-            Box(Modifier.padding(start = 8.dp)) {
-                OutlinedButton({ menu = true }) { Text(projectNames[projectId] ?: "Todos", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 100.dp)) }
-                DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("Todos los proyectos") }, onClick = { menu = false; projectId = null })
-                    projectNames.entries.sortedBy { it.value.lowercase() }.forEach { (id, name) ->
-                        DropdownMenuItem(text = { Text(name) }, onClick = { menu = false; projectId = id })
-                    }
-                }
-            }
-        }
-        Text("${rows.size} tareas", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
-        HorizontalDivider(Modifier.padding(top = 8.dp))
-        if (rows.isEmpty()) {
-            EmptyState(if (vm.loading) "Cargando…" else "No hay tareas pendientes.")
-        } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(rows, key = { it.id }) { t ->
-                    Column(Modifier.fillMaxWidth().clickable { vm.editPending(t) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        Text(t.title, style = MaterialTheme.typography.titleSmall)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(8.dp).background(parseColor(t.phaseColor), CircleShape))
-                            Text(" ${t.projectName} · ${t.phaseName} · ", style = MaterialTheme.typography.bodySmall)
-                            PriorityBadge(t.priority)
-                        }
-                        val meta = listOfNotNull(t.assigneeName, t.dueDate?.let { "vence $it" })
-                        if (meta.isNotEmpty()) {
-                            val overdue = t.isOverdue(today)
-                            Text(
-                                meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                                color = dueColor(overdue), fontWeight = if (overdue) FontWeight.SemiBold else null,
-                            )
-                        }
-                    }
-                    HorizontalDivider()
-                }
-            }
-        }
-    }
-}
-
-/** Proyectos como árbol plano con sangría; los subproyectos de uno colapsado se ocultan. */
-@Composable
-private fun ProjectTree(vm: AppViewModel) {
-    var collapsed by vm::collapsedProjects
-    val children = remember(vm.projects) { vm.projects.groupBy { it.parentId }.mapValues { e -> e.value.sortedBy { it.position } } }
-    val rows = buildList<Pair<Project, Int>> {
-        fun walk(parent: Int?, depth: Int) {
-            children[parent]?.forEach {
-                add(it to depth)
-                if (it.id !in collapsed) walk(it.id, depth + 1)
-            }
-        }
-        walk(null, 0)
-    }
-    if (rows.isEmpty()) {
-        EmptyState(if (vm.loading) "Cargando…" else "Aún no hay proyectos.")
-        return
-    }
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(rows, key = { it.first.id }) { (p, depth) ->
-            val hasChildren = children.containsKey(p.id)
-            Row(
-                Modifier.fillMaxWidth().clickable { vm.openProject(p.id) }.padding(start = (16 + depth * 20).dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        StatusBadge(p.status, Modifier.padding(start = 8.dp))
-                    }
-                    Text("${p.totalDone}/${p.totalTasks} tareas · ${p.percent} %", style = MaterialTheme.typography.bodySmall, color = BitacoraTheme.colors.muted)
-                    if (p.totalTasks > 0) {
-                        LinearProgressIndicator(
-                            progress = { p.totalDone.toFloat() / p.totalTasks },
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp).clip(CircleShape),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = BitacoraTheme.colors.line,
-                            drawStopIndicator = {},
-                        )
-                    }
-                }
-                if (hasChildren) {
-                    TextButton({ collapsed = if (p.id in collapsed) collapsed - p.id else collapsed + p.id }) {
-                        Text(if (p.id in collapsed) "▸" else "▾")
-                    }
-                }
-            }
-            HorizontalDivider()
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ProjectScreen(vm: AppViewModel) {
-    val project = vm.projects.firstOrNull { it.id == vm.currentProjectId }
+fun ProjectScreen(vm: AppViewModel, entry: Entry, projectId: Int) {
+    val project = vm.projects.firstOrNull { it.id == projectId }
+    // Lo registrado en finanzas contra el proyecto y sus subproyectos; si falla, simplemente no se muestra.
+    val costs = rememberLoad(entry, "costs", projectId, vm.finance.version) { vm.api.projectCosts(projectId) }
+    val list = rememberTransactionList(vm, entry, projectId = projectId)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -328,26 +88,36 @@ fun ProjectScreen(vm: AppViewModel) {
             )
         },
         floatingActionButton = {
-            if (vm.phases.isNotEmpty()) FloatingActionButton({ vm.openEditor(null) }) { Icon(Icons.Default.Add, "Nueva tarea") }
+            if (vm.projectTab == 2) {
+                if (vm.finance.activeAccounts.isNotEmpty()) FloatingActionButton({ vm.compose(projectId = projectId) }) { Icon(Icons.Default.Add, "Nuevo movimiento") }
+            } else if (vm.phases.isNotEmpty()) {
+                FloatingActionButton({ vm.openEditor(null) }) { Icon(Icons.Default.Add, "Nueva tarea") }
+            }
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             TabRow(selectedTabIndex = vm.projectTab) {
                 Tab(vm.projectTab == 0, { vm.projectTab = 0 }, text = { Text("Tablero") })
                 Tab(vm.projectTab == 1, { vm.projectTab = 1 }, text = { Text("Tabla") })
+                Tab(vm.projectTab == 2, { vm.projectTab = 2 }, text = { Text("Finanzas") })
             }
             if (vm.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            project?.let { ProjectHeader(vm, it) }
+            // En «Finanzas» la cabecera va dentro de la lista, para que no le quite la pantalla a los movimientos.
+            if (vm.projectTab != 2) project?.let { ProjectHeader(vm, it, costs.data) }
             // Las tareas de un subproyecto se editan en el propio subproyecto: cada uno tiene sus fases.
             val open = { t: Task -> if (t.projectId == vm.currentProjectId) vm.openEditor(t) else vm.openProject(t.projectId) }
-            if (vm.projectTab == 0) BoardView(vm, open) else TableView(vm, open)
+            when (vm.projectTab) {
+                0 -> BoardView(vm, open)
+                1 -> TableView(vm, open)
+                else -> ProjectFinance(vm, costs, list) { project?.let { ProjectHeader(vm, it, costs.data) } }
+            }
         }
     }
 }
 
 /** Cabecera del proyecto, como el `page-head` de la web: ruta, estado, descripción, fechas, progreso y subproyectos. */
 @Composable
-private fun ProjectHeader(vm: AppViewModel, project: Project) {
+private fun ProjectHeader(vm: AppViewModel, project: Project, costs: ProjectCosts?) {
     val c = BitacoraTheme.colors
     val crumbs = generateSequence(vm.projects.firstOrNull { it.id == project.parentId }) { p -> vm.projects.firstOrNull { it.id == p.parentId } }.toList().reversed()
     val children = vm.projects.filter { it.parentId == project.id }.sortedBy { it.position }
@@ -370,6 +140,12 @@ private fun ProjectHeader(vm: AppViewModel, project: Project) {
                 progress = { project.totalDone.toFloat() / project.totalTasks },
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
                 color = MaterialTheme.colorScheme.primary, trackColor = c.line, drawStopIndicator = {},
+            )
+        }
+        if (costs != null && costs.count > 0) {
+            Text(
+                "Finanzas: ${costs.count} ${if (costs.count == 1) "movimiento" else "movimientos"}",
+                Modifier.clickable { vm.projectTab = 2 }, style = MaterialTheme.typography.bodySmall, color = c.accent,
             )
         }
         if (children.isNotEmpty()) {
@@ -422,7 +198,7 @@ private fun BoardView(vm: AppViewModel, onOpen: (Task) -> Unit) {
                 if (inPhase.isEmpty()) {
                     EmptyState("Sin tareas.")
                 } else {
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(inPhase, key = { it.id }) { TaskCard(vm, it, phases, onOpen) }
                     }
                 }
@@ -515,6 +291,31 @@ private fun TableView(vm: AppViewModel, onOpen: (Task) -> Unit) {
                     HorizontalDivider()
                 }
             }
+        }
+    }
+}
+
+/** Pestaña «Finanzas»: lo que el usuario registró en este proyecto y sus subproyectos. */
+@Composable
+private fun ProjectFinance(vm: AppViewModel, costs: Loaded<ProjectCosts>, list: TransactionListUi, header: @Composable () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
+        item { header() }
+        if (vm.finance.activeAccounts.isEmpty()) {
+            item { MutedText(vm.finance.error ?: "Aún no tienes cuentas: crea una en Finanzas para registrar lo que cuesta este proyecto.", Modifier.padding(16.dp)) }
+        } else {
+            item {
+                Panel(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    costs.error?.let { ErrorText(it) }
+                    val data = costs.data
+                    val net = (data?.income ?: 0) - (data?.expense ?: 0)
+                    LabelRow("Gastos", formatMoney(data?.expense ?: 0))
+                    LabelRow("Ingresos", formatMoney(data?.income ?: 0), valueColor = if ((data?.income ?: 0) > 0) BitacoraTheme.colors.pos else Color.Unspecified)
+                    LabelRow("Neto", formatMoney(net), valueColor = amountColor(net))
+                    LabelRow("Movimientos", "${data?.count ?: 0}")
+                    MutedText("Solo ves lo que tú registraste: las finanzas de cada persona son privadas, aunque el proyecto sea compartido. Las transferencias no cuentan.")
+                }
+            }
+            transactionList(vm, list, showAccount = true)
         }
     }
 }

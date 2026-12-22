@@ -16,57 +16,49 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.bitacora.AppViewModel
+import app.bitacora.Entry
 import app.bitacora.TaskEditor
 import app.bitacora.data.ChecklistItem
 import app.bitacora.data.PRIORITIES
-import app.bitacora.data.Phase
-import app.bitacora.data.Task
 import app.bitacora.data.TaskInput
-import app.bitacora.data.priorityLabel
-import java.time.Instant
-import java.time.ZoneOffset
 
 /** Alta (`task == null`) o edición de una tarea del proyecto abierto, a pantalla completa. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskScreen(vm: AppViewModel, editor: TaskEditor) {
+fun TaskScreen(vm: AppViewModel, entry: Entry, editor: TaskEditor) {
     val task = editor.task
     val phases = editor.phases
-    val onClose = { vm.closeEditor() }
-    var title by remember { mutableStateOf(task?.title ?: "") }
-    var description by remember { mutableStateOf(task?.description ?: "") }
-    var priority by remember { mutableStateOf(task?.priority ?: "normal") }
-    var phaseId by remember { mutableStateOf(task?.phaseId ?: phases.first().id) }
-    var assigneeId by remember { mutableStateOf(if (task == null) vm.user?.id else task.assigneeId) }
-    var dueDate by remember { mutableStateOf(task?.dueDate ?: "") }
-    val checklist = remember { mutableStateListOf<ChecklistItem>().apply { addAll(task?.checklist ?: emptyList()) } }
-    var newItem by remember { mutableStateOf("") }
-    var pickDate by remember { mutableStateOf(false) }
+    val onClose = { vm.close(entry) }
+    var title by rememberSaveable { mutableStateOf(task?.title ?: "") }
+    var description by rememberSaveable { mutableStateOf(task?.description ?: "") }
+    var priority by rememberSaveable { mutableStateOf(task?.priority ?: "normal") }
+    var phaseId by rememberSaveable { mutableStateOf(task?.phaseId ?: phases.first().id) }
+    var assigneeId by rememberSaveable { mutableStateOf(if (task == null) vm.user?.id else task.assigneeId) }
+    var dueDate by rememberSaveable { mutableStateOf(task?.dueDate ?: "") }
+    val checklist = rememberSaveable(saver = ChecklistSaver) { mutableStateListOf<ChecklistItem>().apply { addAll(task?.checklist ?: emptyList()) } }
+    var newItem by rememberSaveable { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -93,15 +85,10 @@ fun TaskScreen(vm: AppViewModel, editor: TaskEditor) {
         ) {
             OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small, label = { Text("Título") })
             OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Descripción") }, minLines = 3)
-            Choice("Fase", phases.firstOrNull { it.id == phaseId }?.name ?: "", phases.map { it.name }) { phaseId = phases[it].id }
-            Choice("Prioridad", priorityLabel(priority), PRIORITIES.map { it.second }) { priority = PRIORITIES[it].first }
-            Choice("Responsable", vm.users.firstOrNull { it.id == assigneeId }?.name ?: "Sin asignar", listOf("Sin asignar") + vm.users.map { it.name }) {
-                assigneeId = if (it == 0) null else vm.users[it - 1].id
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton({ pickDate = true }, Modifier.weight(1f)) { Text(if (dueDate.isEmpty()) "Sin fecha límite" else "Vence: $dueDate") }
-                if (dueDate.isNotEmpty()) IconButton({ dueDate = "" }) { Icon(Icons.Default.Close, "Quitar fecha") }
-            }
+            SelectField("Fase", phaseId, phases.map { it.id to it.name }) { phaseId = it }
+            SelectField("Prioridad", priority, PRIORITIES) { priority = it }
+            SelectField<Int?>("Responsable", assigneeId, listOf<Pair<Int?, String>>(null to "Sin asignar") + vm.users.map { it.id to it.name }) { assigneeId = it }
+            DateField("Vence", dueDate, clearable = true) { dueDate = it }
             Text("Checklist", style = MaterialTheme.typography.labelLarge)
             checklist.forEachIndexed { i, item ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -123,22 +110,6 @@ fun TaskScreen(vm: AppViewModel, editor: TaskEditor) {
         }
     }
 
-    if (pickDate) {
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = runCatching { java.time.LocalDate.parse(dueDate).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull(),
-        )
-        DatePickerDialog(
-            onDismissRequest = { pickDate = false },
-            confirmButton = {
-                TextButton({
-                    state.selectedDateMillis?.let { dueDate = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }
-                    pickDate = false
-                }) { Text("Aceptar") }
-            },
-            dismissButton = { TextButton({ pickDate = false }) { Text("Cancelar") } },
-        ) { DatePicker(state) }
-    }
-
     if (confirmDelete && task != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -155,14 +126,8 @@ fun TaskScreen(vm: AppViewModel, editor: TaskEditor) {
     }
 }
 
-/** Selector desplegable de una lista de opciones; `onPick` recibe el índice elegido. */
-@Composable
-private fun Choice(label: String, current: String, options: List<String>, onPick: (Int) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Column {
-        OutlinedButton({ open = true }, Modifier.fillMaxWidth()) { Text("$label: $current") }
-        DropdownMenu(open, { open = false }) {
-            options.forEachIndexed { i, name -> DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onPick(i) }) }
-        }
-    }
-}
+/** Guarda el checklist a medio editar al rotar: cada elemento como «marca + texto». */
+private val ChecklistSaver = listSaver<SnapshotStateList<ChecklistItem>, String>(
+    save = { list -> list.map { (if (it.done) "1" else "0") + it.text } },
+    restore = { saved -> mutableStateListOf<ChecklistItem>().apply { addAll(saved.map { ChecklistItem(it.drop(1), it.startsWith("1")) }) } },
+)

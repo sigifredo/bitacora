@@ -1,0 +1,13 @@
+// Cifras de dinero: tabulares y alineadas a la derecha; ingresos en --pos y deudas o saldos negativos en --danger.
+.amount {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+
+    &.pos {
+        color: var(--pos);
+    }
+    &.neg {
+        color: var(--danger);
+    }
+}

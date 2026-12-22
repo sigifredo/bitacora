@@ -1,0 +1,9 @@
+# Análisis estático del backend: php phpstan.phar analyse -c backend/phpstan.neon (el phar se descarga de phpstan/phpstan; sin Composer).
+parameters:
+    level: 5
+    # Versión de producción (el entorno de desarrollo tiene 8.4): avisa de sintaxis o funciones que 8.3 no tiene.
+    phpVersion: 80300
+    paths:
+        - src
+        - public
+        - bin

@@ -125,7 +125,7 @@ El esquema no se actualiza: no hay migraciones. Esta sección solo cubre el cód
 3. Sube y extrae el nuevo zip del frontend en `bitacora/public/`. Los archivos de `assets/` cambian de nombre con cada build, así que conviene borrar antes la carpeta `assets/` vieja.
 4. Comprueba `/api/version`.
 
-Opcionalmente, el `.env` admite `SESSION_LIFETIME` (segundos de vigencia de la sesión), `LOGIN_MAX_PER_LOGIN` y `LOGIN_MAX_PER_IP` (ver `.env.example`).
+Opcionalmente, el `.env` admite `SESSION_LIFETIME` (segundos de vigencia de la sesión), `LOGIN_MAX_PER_LOGIN` y `LOGIN_MAX_PER_IP` (ver `.env.example`) y `APP_TIMEZONE`, la zona horaria con la que el servidor calcula «hoy» y el mes actual (por defecto `America/Bogota`, sea cual sea la del `php.ini` del hosting).
 
 ## Generar los zips
 

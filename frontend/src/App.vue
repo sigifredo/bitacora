@@ -10,7 +10,26 @@
                 <BrandMark :size="28" />
                 Bitácora <small class="version">v{{ version }}</small></router-link
             >
-            <router-link to="/" exact-active-class="active" class="nav-pending">Tareas pendientes</router-link>
+            <router-link to="/" exact-active-class="active" class="nav-link">Inicio</router-link>
+            <router-link to="/pendientes" exact-active-class="active" class="nav-pending">Tareas pendientes</router-link>
+            <div class="sidebar-head">
+                <span>Finanzas</span>
+                <button class="icon" aria-label="Nuevo movimiento" title="Nuevo movimiento" :disabled="!finance.activeAccounts.length" @click="((finance.compose()), (menuOpen = false))">+</button>
+            </div>
+            <router-link to="/finanzas" exact-active-class="active" class="nav-link">Resumen</router-link>
+            <router-link to="/finanzas/movimientos" active-class="active" class="nav-link">Movimientos</router-link>
+            <router-link to="/finanzas/presupuesto" active-class="active" class="nav-link">Presupuesto</router-link>
+            <router-link to="/finanzas/reportes" active-class="active" class="nav-link">Reportes</router-link>
+            <router-link to="/finanzas/metas" active-class="active" class="nav-link">Metas</router-link>
+            <router-link to="/finanzas/recurrentes" active-class="active" class="nav-link">
+                Recurrentes <span v-if="finance.dueRecurring.length" class="due-count" :title="`${finance.dueRecurring.length} por registrar`">{{ finance.dueRecurring.length }}</span>
+            </router-link>
+            <router-link to="/finanzas/categorias" active-class="active" class="nav-link">Categorías</router-link>
+            <router-link v-for="a in finance.activeAccounts" :key="a.id" :to="`/finanzas/cuentas/${a.id}`" active-class="active" class="nav-link account-link">
+                <span class="account-name">{{ a.name }}</span>
+                <span class="amount" :class="{ neg: a.value < 0 }">{{ formatMoney(a.value) }}</span>
+            </router-link>
+            <div class="nav-gap" />
             <div class="sidebar-head">
                 <span>Proyectos</span>
                 <button class="icon" aria-label="Nuevo proyecto" title="Nuevo proyecto" @click="((creating = true), (menuOpen = false))">+</button>
@@ -31,6 +50,7 @@
         <main class="main"><router-view :key="$route.fullPath.split('?')[0]" /></main>
         <ProjectForm v-if="creating" @close="creating = false" @saved="created" />
         <PasswordForm v-if="changingPassword" @close="changingPassword = false" />
+        <TransactionModal v-if="finance.composer" :account-id="finance.composer.accountId" :project-id="finance.composer.projectId" @close="finance.composer = null" />
     </template>
     <router-view v-else />
 </template>
@@ -38,11 +58,13 @@
 <script setup>
 import { ref, watch, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { auth, store } from './store.js';
+import { auth, finance, store } from './store.js';
+import { formatMoney } from './money.js';
 import BrandMark from './components/BrandMark.vue';
 import ProjectTree from './components/ProjectTree.vue';
 import ProjectForm from './components/ProjectForm.vue';
 import PasswordForm from './components/PasswordForm.vue';
+import TransactionModal from './components/TransactionModal.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -144,6 +166,55 @@ async function logout() {
     &.active {
         background: var(--line);
     }
+}
+
+.nav-link {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: var(--radius-row);
+    color: var(--text);
+
+    &:hover {
+        background: color-mix(in srgb, var(--line) 55%, transparent);
+        text-decoration: none;
+    }
+    &.active {
+        background: var(--line);
+        font-weight: 600;
+    }
+    &.account-link {
+        font-size: 13px;
+        padding-left: 16px;
+
+        .account-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .amount {
+            flex: none;
+            font-family: var(--font-mono);
+            font-size: 12px;
+        }
+    }
+}
+
+.due-count {
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+}
+
+.nav-gap {
+    margin-bottom: 14px;
 }
 
 .sidebar-head {

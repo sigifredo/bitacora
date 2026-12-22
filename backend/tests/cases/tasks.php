@@ -103,4 +103,20 @@ return [
         Suite::status(200, $c->delete("/api/tasks/{$t['id']}"));
         Suite::status(404, $c->delete("/api/tasks/{$t['id']}"));
     },
+    'tareas: un phase_id o index que no es un entero válido da 422 (no cae en la primera fase)' => function () {
+        $c = Suite::client();
+        $p = Suite::project($c);
+        $t = Suite::task($c, $p['id']);
+        foreach (['x', '', 0, -3, 1.5, [1]] as $bad) {
+            Suite::status(422, $c->post("/api/projects/{$p['id']}/tasks", ['title' => 'T', 'phase_id' => $bad]), 'crear con phase_id ' . json_encode($bad));
+            Suite::status(422, $c->put("/api/tasks/{$t['id']}", ['phase_id' => $bad]), 'editar con phase_id ' . json_encode($bad));
+            Suite::status(422, $c->post("/api/tasks/{$t['id']}/move", ['phase_id' => $bad, 'index' => 0]), 'mover con phase_id ' . json_encode($bad));
+        }
+        $phase = Suite::phases($c, $p['id'])[0]['id'];
+        Suite::status(422, $c->post("/api/tasks/{$t['id']}/move", ['index' => 0]), 'mover sin phase_id');
+        Suite::status(422, $c->post("/api/tasks/{$t['id']}/move", ['phase_id' => $phase, 'index' => -1]), 'index negativo');
+        Suite::status(422, $c->post("/api/tasks/{$t['id']}/move", ['phase_id' => $phase, 'index' => 'x']), 'index no entero');
+        Suite::status(200, $c->post("/api/tasks/{$t['id']}/move", ['phase_id' => $phase, 'index' => 0]), 'los valores válidos siguen funcionando');
+        Suite::status(200, $c->post("/api/projects/{$p['id']}/tasks", ['title' => 'T', 'phase_id' => null]), 'phase_id null usa la primera fase');
+    },
 ];

@@ -1,5 +1,6 @@
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { api, onUnauthorized } from './api.js';
+import { today } from './dates.js';
 
 export const store = reactive({
     projects: [],
@@ -7,16 +8,88 @@ export const store = reactive({
         this.projects = await api.projects();
     },
     children(parentId) {
-        return this.projects.filter((p) => (p.parent_id ?? null) === parentId);
+        return childrenByParent.value.get(parentId) ?? [];
     },
     byId(id) {
-        return this.projects.find((p) => p.id === Number(id));
+        return projectsById.value.get(Number(id));
     },
     /** Cadena de ancestros desde la raíz hasta el proyecto (incluido). */
     path(id) {
         const out = [];
         for (let p = this.byId(id); p; p = p.parent_id ? this.byId(p.parent_id) : null) out.unshift(p);
         return out;
+    },
+});
+
+// Índices de la lista plana de proyectos: se reconstruyen una vez por cambio de `store.projects` y no en cada consulta del árbol.
+const projectsById = computed(() => new Map(store.projects.map((p) => [p.id, p])));
+const childrenByParent = computed(() => {
+    const map = new Map();
+    for (const p of store.projects) {
+        const key = p.parent_id ?? null;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(p);
+    }
+    return map;
+});
+
+const FINANCE_LOADERS = {
+    accounts: () => api.financeAccounts(),
+    categories: () => api.financeCategories(),
+    recurring: () => api.recurring(),
+    goals: () => api.goals(),
+};
+
+/** Cuentas y categorías del usuario (privadas). `version` sube con cada cambio financiero para que las vistas abiertas se recarguen. */
+export const finance = reactive({
+    accounts: [],
+    categories: [],
+    recurring: [],
+    goals: [],
+    version: 0,
+    /** Formulario global de movimiento: `null` cerrado; `{ accountId, projectId }` abierto (con la cuenta y el proyecto sugeridos, si hay). */
+    composer: null,
+    compose(accountId = null, projectId = null) {
+        this.composer = { accountId, projectId };
+    },
+    /** Recarga solo las partes pedidas (por defecto, todas) y las aplica juntas. */
+    async refresh(parts = Object.keys(FINANCE_LOADERS)) {
+        const loaded = await Promise.all(parts.map((part) => FINANCE_LOADERS[part]()));
+        parts.forEach((part, i) => (this[part] = loaded[i]));
+    },
+    /**
+     * Tras crear, editar o borrar cualquier dato financiero. `parts` limita lo que se recarga a lo que el cambio puede haber
+     * modificado: un movimiento cambia `accounts` (saldos) y `goals` (lo ahorrado); una categoría, `categories` y `recurring`
+     * (que lleva su nombre); una meta, `goals`; una recurrente, `recurring`. Sin `parts` se recarga todo.
+     */
+    async changed(parts) {
+        await this.refresh(parts);
+        this.version++;
+    },
+    account(id) {
+        return this.accounts.find(a => a.id === Number(id));
+    },
+    category(id) {
+        return this.categories.find(c => c.id === Number(id));
+    },
+    get activeAccounts() {
+        return this.accounts.filter(a => !a.is_archived);
+    },
+    /** Recurrencias vigentes cuya fecha ya llegó: esperan que se registren u omitan. */
+    get dueRecurring() {
+        const t = today();
+        return this.recurring.filter(r => !r.finished && r.next_date <= t);
+    },
+    /** Suma del valor de las cuentas no archivadas (las deudas son negativas; una inversión valorizada cuenta por su valor, no por lo aportado). */
+    get netWorth() {
+        return this.activeAccounts.reduce((sum, a) => sum + a.value, 0);
+    },
+    clear() {
+        this.composer = null;
+        this.accounts = [];
+        this.categories = [];
+        this.recurring = [];
+        this.goals = [];
     },
 });
 
@@ -44,9 +117,10 @@ export const auth = reactive({
         await api.logout().catch(() => { });
         this.user = null;
         store.projects = [];
+        finance.clear();
     },
     async loadData() {
-        [store.projects, this.users] = await Promise.all([api.projects(), api.users()]);
+        [store.projects, this.users] = await Promise.all([api.projects(), api.users(), finance.refresh()]);
     },
     async refreshUsers() {
         this.users = await api.users();
@@ -62,4 +136,22 @@ export const STATUS = {
     completed: 'Completado',
     archived: 'Archivado',
 };
+export const ACCOUNT_TYPE = {
+    cash: 'Efectivo',
+    checking: 'Cuenta corriente',
+    savings: 'Cuenta de ahorros',
+    credit_card: 'Tarjeta de crédito',
+    loan: 'Préstamo',
+    investment: 'Inversión',
+    other: 'Otra',
+};
+/** Agrupación de las cuentas en la pantalla de finanzas y la barra lateral. */
+export const ACCOUNT_GROUPS = [
+    { label: 'Efectivo y bancos', types: ['cash', 'checking', 'savings', 'other'] },
+    { label: 'Tarjetas de crédito', types: ['credit_card'] },
+    { label: 'Préstamos', types: ['loan'] },
+    { label: 'Inversiones', types: ['investment'] },
+];
+export const FREQUENCY = { weekly: 'Cada semana', biweekly: 'Cada 2 semanas', monthly: 'Cada mes', yearly: 'Cada año' };
+export const TX_TYPE = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia' };
 export const PRIORITY = { low: 'Baja', normal: 'Normal', high: 'Alta', urgent: 'Urgente' };

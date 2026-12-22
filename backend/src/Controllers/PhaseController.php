@@ -5,7 +5,7 @@ final class PhaseController
 {
     public static function index(array $p): array
     {
-        ProjectController::find((int) $p['id']);
+        ProjectController::assertExists((int) $p['id']);
         return Db::all('SELECT * FROM phases WHERE project_id = ? ORDER BY position', [(int) $p['id']]);
     }
 
@@ -40,19 +40,10 @@ final class PhaseController
     public static function reorder(array $p, array $in): array
     {
         $pid = (int) $p['id'];
-        $ids = $in['ids'] ?? null;
-        if (!is_array($ids) || !array_is_list($ids) || array_filter($ids, fn ($id) => !is_int($id))) {
-            throw new HttpError(422, "El campo 'ids' debe ser una lista de ids de fase");
-        }
+        $ids = Validate::idList($in, 'ids', 'fase');
         Db::transaction(function () use ($pid, $ids) {
             self::lockProject($pid);
-            $current = array_map('intval', array_column(Db::all('SELECT id FROM phases WHERE project_id = ? FOR UPDATE', [$pid]), 'id'));
-            if (count(array_unique($ids)) !== count($ids) || count($ids) !== count($current) || array_diff($ids, $current)) {
-                throw new HttpError(422, 'La lista de fases no coincide con las del proyecto');
-            }
-            foreach ($ids as $i => $id) {
-                Db::run('UPDATE phases SET position = ? WHERE id = ?', [$i, $id]);
-            }
+            Db::reorder('phases', 'project_id = ?', [$pid], $ids, 'La lista de fases no coincide con las del proyecto');
         });
         return self::index($p);
     }
@@ -62,7 +53,11 @@ final class PhaseController
     {
         $id = (int) $p['id'];
         $phase = self::find($id);
-        $target = (int) Router::query('move_to');
+        $moveTo = Router::query('move_to');
+        if ($moveTo !== null && $moveTo !== '' && (!ctype_digit($moveTo) || (int) $moveTo < 1)) {
+            throw new HttpError(422, "El parámetro 'move_to' es inválido");
+        }
+        $target = (int) $moveTo;
         Db::transaction(function () use ($id, $phase, $target) {
             // Se bloquean las dos fases en orden de id (sin interbloqueos entre borrados cruzados) y el proyecto,
             // para que ni una tarea nueva ni otro borrado cambien lo que se cuenta o se mueve.
@@ -83,10 +78,9 @@ final class PhaseController
                     throw new HttpError(422, 'La fase tiene tareas: indica una fase destino válida (move_to)');
                 }
                 $base = Db::nextPosition('tasks', 'phase_id = ?', [$target]);
-                $moving = Db::all('SELECT id FROM tasks WHERE phase_id = ? ORDER BY position, id', [$id]);
-                foreach ($moving as $i => $row) {
-                    Db::run('UPDATE tasks SET phase_id = ?, position = ? WHERE id = ?', [$target, $base + $i, $row['id']]);
-                }
+                $moving = array_column(Db::all('SELECT id FROM tasks WHERE phase_id = ? ORDER BY position, id', [$id]), 'id');
+                Db::run('UPDATE tasks SET phase_id = ? WHERE phase_id = ?', [$target, $id]);
+                Db::renumber('tasks', $moving, $base);
             }
             Db::run('DELETE FROM phases WHERE id = ?', [$id]);
         });

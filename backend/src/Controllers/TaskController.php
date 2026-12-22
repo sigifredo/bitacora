@@ -14,7 +14,7 @@ final class TaskController
     public static function index(array $p): array
     {
         $pid = (int) $p['id'];
-        ProjectController::find($pid);
+        ProjectController::assertExists($pid);
         if (!Router::query('include_children')) {
             return self::hydrate(Db::all(self::SELECT . ' WHERE t.project_id = ? ORDER BY f.position, t.position', [$pid]));
         }
@@ -37,9 +37,9 @@ final class TaskController
     public static function store(array $p, array $in): array
     {
         $pid = (int) $p['id'];
-        ProjectController::find($pid);
-        $phaseId = isset($in['phase_id']) ? (int) $in['phase_id'] : 0;
-        if (!$phaseId) {
+        ProjectController::assertExists($pid);
+        $phaseId = Validate::id($in, 'phase_id');
+        if ($phaseId === null) {
             $first = Db::one('SELECT id FROM phases WHERE project_id = ? ORDER BY position LIMIT 1', [$pid]);
             $phaseId = (int) $first['id'];
         }
@@ -65,7 +65,7 @@ final class TaskController
         $id = (int) $p['id'];
         $task = self::find($id);
         $in += array_intersect_key($task, array_flip(['title', 'description', 'checklist', 'priority', 'due_date']));
-        $phaseId = isset($in['phase_id']) ? (int) $in['phase_id'] : (int) $task['phase_id'];
+        $phaseId = Validate::id($in, 'phase_id') ?? (int) $task['phase_id'];
         // El responsable solo se valida si la petición lo cambia: uno que se desactivó después no impide editar el resto.
         $assignee = array_key_exists('assignee_id', $in) ? self::assignee($in) : ($task['assignee_id'] === null ? null : (int) $task['assignee_id']);
         $data = [Validate::string($in, 'title', true, 250), Validate::string($in, 'description', false, 65000), self::checklist($in),
@@ -90,8 +90,8 @@ final class TaskController
     {
         $id = (int) $p['id'];
         $task = self::find($id);
-        $phaseId = (int) ($in['phase_id'] ?? 0);
-        $index = max(0, (int) ($in['index'] ?? 0));
+        $phaseId = Validate::id($in, 'phase_id', true);
+        $index = Validate::int($in, 'index', 0, 1_000_000) ?? 0;
 
         Db::transaction(function () use ($id, $task, $phaseId, $index) {
             self::lockPhase($phaseId, (int) $task['project_id']);
@@ -101,9 +101,7 @@ final class TaskController
             ));
             array_splice($ids, min($index, count($ids)), 0, [$id]);
             Db::run('UPDATE tasks SET phase_id = ? WHERE id = ?', [$phaseId, $id]);
-            foreach ($ids as $i => $tid) {
-                Db::run('UPDATE tasks SET position = ? WHERE id = ?', [$i, $tid]);
-            }
+            Db::renumber('tasks', $ids);
         });
         return self::find($id);
     }
