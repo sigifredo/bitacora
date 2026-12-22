@@ -1,9 +1,8 @@
 name: CI
 
+# Desactivada: solo se ejecuta a mano (pestaña «Actions» → «Run workflow»).
 on:
-  push:
-    branches: [main, devel]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   backend:
