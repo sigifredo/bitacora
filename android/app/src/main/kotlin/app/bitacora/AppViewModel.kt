@@ -81,7 +81,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // El aviso llega desde el hilo de red.
         api.onUnauthorized = { viewModelScope.launch { resetSession() } }
         viewModelScope.launch {
-            if (api.serverUrl.isNotEmpty()) {
+            if (api.hasSession) {
                 try {
                     user = api.me()
                 } catch (e: CancellationException) {
@@ -141,17 +141,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         finance.load()
     }
 
-    fun login(server: String, username: String, password: String) = guard {
-        // El servidor solo se recuerda si el acceso funciona; así un error de escritura no queda como valor por defecto.
-        val previous = api.serverUrl
-        api.serverUrl = server
+    fun login(username: String, password: String) = guard {
         api.clearSession()
-        try {
-            user = api.login(username, password)
-        } catch (e: ApiException) {
-            api.serverUrl = previous
-            throw e
-        }
+        user = api.login(username, password)
         loadInitial()
     }
 

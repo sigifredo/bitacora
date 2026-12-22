@@ -49,7 +49,6 @@ fun ErrorDialog(vm: AppViewModel) {
 
 @Composable
 fun LoginScreen(vm: AppViewModel) {
-    var server by rememberSaveable { mutableStateOf(vm.api.serverUrl) }
     var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     Column(
@@ -60,21 +59,16 @@ fun LoginScreen(vm: AppViewModel) {
         Spacer(Modifier.height(12.dp))
         Text("Bitácora", Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
+        OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.small, label = { Text("Usuario") })
         OutlinedTextField(
-            server, { server = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Servidor") }, placeholder = { Text("https://midominio.com/bitacora") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        )
-        OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true, shape = MaterialTheme.shapes.small, label = { Text("Usuario") })
-        OutlinedTextField(
-            password, { password = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true, label = { Text("Contraseña") },
+            password, { password = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true, shape = MaterialTheme.shapes.small, label = { Text("Contraseña") },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
         Button(
-            { vm.login(server, username.trim(), password) },
+            { vm.login(username.trim(), password) },
             Modifier.fillMaxWidth().padding(top = 16.dp),
-            enabled = !vm.loading && server.isNotBlank() && username.isNotBlank() && password.isNotEmpty(),
+            enabled = !vm.loading && username.isNotBlank() && password.isNotEmpty(),
         ) { Text(if (vm.loading) "Entrando…" else "Entrar") }
         Text(
             "v${BuildConfig.VERSION_NAME}", Modifier.fillMaxWidth().padding(top = 24.dp), textAlign = TextAlign.Center,

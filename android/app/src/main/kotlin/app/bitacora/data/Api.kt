@@ -1,6 +1,7 @@
 package app.bitacora.data
 
 import android.content.Context
+import app.bitacora.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Cookie
@@ -41,6 +42,9 @@ private class PersistentCookieJar(context: Context) : CookieJar {
     override fun loadForRequest(url: HttpUrl): List<Cookie> =
         cookies.filter { it.expiresAt > System.currentTimeMillis() && it.matches(url) }
 
+    val hasCookies: Boolean
+        @Synchronized get() = cookies.isNotEmpty()
+
     @Synchronized
     fun clear() {
         cookies.clear()
@@ -50,7 +54,6 @@ private class PersistentCookieJar(context: Context) : CookieJar {
 
 /** Único punto de red de la app; equivale a `frontend/src/api.js`. */
 class Api(context: Context) {
-    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val jar = PersistentCookieJar(context)
     private val client = OkHttpClient.Builder()
         .cookieJar(jar)
@@ -59,30 +62,19 @@ class Api(context: Context) {
         .build()
     private val json = "application/json; charset=utf-8".toMediaType()
 
-    /** Dirección del servidor, con el prefijo de despliegue si lo hay (p. ej. `https://host/bitacora`). */
-    var serverUrl: String
-        get() = prefs.getString("server", "") ?: ""
-        set(value) = prefs.edit().putString("server", normalize(value)).apply()
-
-    // Sin esquema (`midominio.com/bitacora`) la librería de red lanza una excepción: se asume HTTPS.
-    private fun normalize(value: String): String {
-        val v = value.trim().trimEnd('/')
-        return if (v.isEmpty() || v.contains("://")) v else "https://$v"
-    }
-
     /** Se invoca ante un 401 fuera del login, para volver a la pantalla de acceso. */
     var onUnauthorized: () -> Unit = {}
+
+    /** Hay una cookie de sesión guardada; sin ella no hace falta preguntar al servidor quién es el usuario. */
+    val hasSession get() = jar.hasCookies
 
     fun clearSession() = jar.clear()
 
     private suspend fun request(method: String, path: String, body: JSONObject? = null): Any = withContext(Dispatchers.IO) {
-        if (serverUrl.isEmpty()) throw ApiException("Indica la dirección del servidor")
         val (status, text) = try {
-            val builder = Request.Builder().url(normalize(serverUrl) + path).header("X-Requested-With", "fetch")
+            val builder = Request.Builder().url(BuildConfig.SERVER_URL + path).header("X-Requested-With", "fetch")
             builder.method(method, if (method == "GET") null else (body?.toString() ?: "").toRequestBody(json))
             client.newCall(builder.build()).execute().use { it.code to (it.body?.string() ?: "") }
-        } catch (e: IllegalArgumentException) {
-            throw ApiException("Dirección del servidor no válida")
         } catch (e: IOException) {
             throw ApiException("No se pudo conectar con el servidor")
         }
