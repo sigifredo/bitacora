@@ -55,7 +55,7 @@ final class Auth
         if (self::$user === null && isset($_SESSION['user_id'])) {
             $row = Db::one('SELECT id, username, name, email, role, is_active, session_version FROM users WHERE id = ?', [$_SESSION['user_id']]);
             // La sesión caduca en el servidor (el GC de PHP puede ser compartido y más agresivo) y deja de valer
-            // si cambió la versión de credenciales del usuario o si se abrió antes de que existieran estas marcas.
+            // si cambió la versión de credenciales del usuario. Una sesión sin estas marcas tampoco vale.
             $valid = $row && $row['is_active']
                 && ($_SESSION['session_version'] ?? null) === (int) $row['session_version']
                 && time() - (int) ($_SESSION['issued_at'] ?? 0) <= self::lifetime();

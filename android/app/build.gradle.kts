@@ -51,7 +51,7 @@ android {
         }
     }
 
-    // Bloque cifrado de dependencias que solo usa Play Console; no aporta nada a un APK distribuido directamente.
+    // Sin el bloque cifrado de dependencias, que solo usa Play Console.
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false

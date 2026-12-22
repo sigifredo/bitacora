@@ -1,12 +1,12 @@
 # Sistema de diseño de Bitácora
 
-Fuente de verdad visual del frontend (`frontend/`, Vue 3 + SCSS) y de la app de Android (`android/`, Jetpack Compose). Los valores viven en `frontend/src/styles/_theme.scss` y en `android/app/src/main/kotlin/app/bitacora/ui/theme/`; si este documento y el código difieren, corrige el que se haya desviado.
+Fuente de verdad visual del frontend (`frontend/`, Vue 3 + SCSS) y de la app de Android (`android/`, Jetpack Compose). Los valores viven en `frontend/src/styles/_theme.scss` y en `android/app/src/main/kotlin/app/bitacora/ui/theme/`; ante una diferencia entre este documento y el código, se corrige el que se haya desviado.
 
 ## Identidad
 
-La idea es la hoja con la esquina doblada: la señal que se deja para volver al punto donde quedaste. El carácter es directo, utilitario y amable, una herramienta personal de trabajo.
+La idea es la hoja con la esquina doblada: la señal que se deja para volver al punto donde se quedó la lectura. El carácter es directo, utilitario y amable, una herramienta personal de trabajo.
 
-| Aspecto | Decisión |
+| Aspecto | Definición |
 |---|---|
 | Nombre | Bitácora, con tilde y con inicial mayúscula, siempre |
 | Símbolo | Cuadrado de esquinas redondeadas (radio 14 sobre un lado de 68, en un lienzo de 96) con la esquina superior derecha plegada. Todas las esquinas, incluida la interior de la solapa, comparten el radio 14 |
@@ -34,7 +34,7 @@ Lockup en la interfaz web: barra lateral con isotipo de 28 px y palabra de 16 px
 
 ## Color (web)
 
-El modo claro es cálido (papel y tinta) y el oscuro es frío, de azul grisáceo, porque el oscuro cálido resultaba difícil de leer; el burdeos claro del acento es común a ambos. Los tokens son propiedades CSS en `_theme.scss`, con modo oscuro automático por `prefers-color-scheme` y sin selector manual de tema. Los nombres originales se conservan y se añadieron variables nuevas.
+El modo claro es cálido (papel y tinta) y el oscuro es frío, de azul grisáceo; el acento es burdeos en ambos, en un tono más claro sobre fondo oscuro. Los tokens son propiedades CSS en `_theme.scss`, con modo oscuro automático por `prefers-color-scheme` y sin selector manual de tema.
 
 | Variable | Claro | Oscuro | Uso |
 |---|---|---|---|
@@ -55,7 +55,7 @@ El modo claro es cálido (papel y tinta) y el oscuro es frío, de azul grisáceo
 
 Además existen `--radius-row` (4 px), `--radius-control` y `--radius-card` (8 px), `--radius-panel` (12 px), `--radius-modal` (14 px), la escala de espacio `--s-1` a `--s-6` (múltiplos de 4 px), `--font-ui`, `--font-mono`, `--t-fast` (120 ms), `--t-base` (200 ms) y `--ease`.
 
-Reglas de contraste (WCAG 2.2): todo texto cumple 4,5:1 y los elementos gráficos y los bordes de campo, 3:1. El texto en `--accent` va solo sobre `--bg` o `--panel`, porque sobre `--line` en modo oscuro baja de 4,5:1. Los bordes de `input`, `select` y `textarea` usan `--line-strong` y el resto de filetes usa `--line`. No se escriben hexadecimales sueltos en los componentes: todo color sale de una variable, salvo los colores de fase.
+Reglas de contraste (WCAG 2.2): todo texto cumple 4,5:1 y los elementos gráficos y los bordes de campo, 3:1. El texto en `--accent` va solo sobre `--bg` o `--panel`, porque sobre `--line` en modo oscuro baja de 4,5:1. Los bordes de `input`, `select` y `textarea` usan `--line-strong` y el resto de filetes usa `--line`. No se escriben hexadecimales sueltos en los componentes: todo color sale de una variable, salvo los colores de fase y el color por defecto de cuentas, categorías y metas, que son datos del usuario.
 
 ## Tipografía
 
@@ -68,7 +68,7 @@ Fuentes variables autoalojadas con `@fontsource-variable/instrument-sans` y `@fo
 | `h3` | 15 / 22 px | 600 | Títulos de tarjeta de proyecto |
 | Texto | 14 / 20 px | 400 | Cuerpo, celdas, tarjetas |
 | Texto destacado | 14 / 20 px | 500 (600 en filas activas) | Botones, pestañas |
-| Etiqueta de campo | 12 / 16 px | 500 | `label`, encabezados de tabla |
+| Etiqueta de campo | 12 / 16 px | 500 (600 en encabezados de tabla) | `label`, encabezados de tabla |
 | Auxiliar | 11 / 16 px, versales, 0,06 em | 500 | Cabeceras de la barra lateral |
 | Campo en móvil | 16 px | 400 | Evita el zoom de iOS |
 | Datos (`--font-mono`) | 11–12 px | 400 | Fechas, versión, identificadores |
@@ -87,11 +87,11 @@ Las superficies son planas: el único recurso de profundidad es el borde de 1 px
 - **Barra lateral y árbol.** Fondo `--panel`, filete derecho. La fila activa lleva relleno `--line` y peso 600, sin color de acento en el texto; al pasar el cursor, `--line` al 55 %.
 - **Tablero.** Columnas de 12 px de radio con borde superior de 3 px del color de la fase; tarjetas de 8 px con borde `--line`. La solapa (cuadrado de 18 px en la esquina superior derecha en `--signal`, con el radio interior de la tarjeta) marca la tarjeta con el foco del teclado. El avatar es `--text` sobre `--bg`.
 - **Proyectos.** Tarjeta de 8 px; la barra de progreso mide 6 px, pista `--line`, relleno `--accent`; la pestaña activa lleva una línea inferior de 2 px en `--accent`. El porcentaje se escribe «62 %», con espacio.
-- **Fases.** El color es un dato del usuario y se conserva. El color por defecto de una fase nueva es Sepia `#8A7E68`, y bajo el selector hay seis muestras sugeridas (Sepia `#8A7E68`, Cereza `#C95D6F`, Ocre `#A9751B`, Musgo `#578D45`, Pizarra `#5384A8`, Ciruela `#AD68A2`) que superan 3:1 contra `--panel` en ambos modos. Los colores de fase no llevan texto encima y una fase cerrada muestra además una marca de verificación, para que el estado no dependa del color.
+- **Fases.** El color es un dato del usuario. El formulario de fase nueva propone Sepia `#8A7E68`, y bajo el selector hay seis muestras sugeridas (Sepia `#8A7E68`, Cereza `#C95D6F`, Ocre `#A9751B`, Musgo `#578D45`, Pizarra `#5384A8`, Ciruela `#AD68A2`) que superan 3:1 contra `--panel` en ambos modos. Los colores de fase no llevan texto encima y una fase cerrada muestra además una marca de verificación, para que el estado no dependa del color.
 - **Tabla (`.grid`).** Radio de 8 px con borde, encabezados de 12 px en `--muted`, cifras tabulares, fila al pasar el cursor con `--accent` al 7 %, vencidas en `--danger` con peso 600.
 - **Modal.** Fondo `--panel`, borde `--line`, radio 14 px, `--shadow-pop`, relleno 20/22 px. Bajo 600 px ocupa toda la pantalla, sin radio ni sombra.
 - **Inicio de sesión.** Tarjeta con radio 14 px y relleno 28 px, isotipo de 64 px y la palabra «Bitácora» debajo; el pie con la versión usa `--font-mono`.
-- **Estados vacíos y mensajes.** Una oración en `--muted` con la acción siguiente, sin ilustraciones ni emojis. Los errores van en `--danger` con la causa y qué hacer. La confirmación de éxito es texto breve en `--text` que desaparece solo, sin verde.
+- **Estados vacíos y mensajes.** Una oración en `--muted` con la acción siguiente, sin ilustraciones ni emojis. Los errores van en `--danger` con la causa y qué hacer. La confirmación de éxito es texto breve en `--text`, sin verde.
 
 ## Gráficos
 
@@ -102,12 +102,12 @@ Gráficos SVG propios, sin dependencias, en `components/charts/` (`ColumnChart`,
 - **Marcas finas.** Columnas de 24 px como máximo con el extremo de datos redondeado a 4 px y la base recta, 2 px de aire entre columnas; líneas de 2 px; punto final de 8 px con un anillo de 2 px del color de la superficie; área al 10 %; rejilla de 1 px sólida en `--line` y base en `--line-strong`.
 - **Texto en tinta, no en el color de la serie.** Ejes, valores y leyendas usan `--text` y `--muted`; la identidad la da la marca de color al lado. Leyenda con dos o más series; con una, el título basta. Solo se rotula el último punto de la línea; el resto va en el tooltip.
 - **Interacción por defecto.** Tooltip al pasar el cursor o enfocar con el teclado (cada grupo de columnas es un destino de foco), con el valor en negrita y el nombre de la serie en `--muted`, y botón «Ver como tabla» en cada tarjeta, de modo que ningún dato dependa solo del color o del tooltip.
-- **Filtro único arriba.** En Reportes un periodo (3, 6, 12 o 24 meses) acota todas las tarjetas; mientras recarga, los gráficos se quedan a menor opacidad en lugar de saltar.
+- **Filtro único arriba.** En Reportes un periodo (3, 6, 12 o 24 meses) acota todas las tarjetas; mientras recarga, los gráficos se quedan en su sitio a menor opacidad.
 - **Una sola cifra grande por vista** (el patrimonio del tablero, 48 px, sin cifras tabulares).
 
 ## Voz
 
-Español neutro, trato de tú, sin voseo ni usted. Oraciones breves y verbo de acción en los botones («Nueva tarea», «Guardar», «Eliminar», «Cancelar»), nunca «Aceptar» ni «Sí». Comillas angulares «…» para citar nombres o símbolos. Sin signos de exclamación, emojis ni lenguaje de marketing. Estados y roles: Activo, En pausa, Completado, Archivado; Baja, Normal, Alta, Urgente; Administrador, Miembro. La única tagline autorizada, opcional en la pantalla de acceso y en metadatos, es «El lugar donde quedaste».
+La interfaz usa español neutro y trato de tú, sin voseo ni usted. Oraciones breves y verbo de acción en los botones («Nueva tarea», «Guardar», «Eliminar», «Cancelar»), nunca «Aceptar» ni «Sí». Comillas angulares «…» para citar nombres o símbolos. Sin signos de exclamación, emojis ni lenguaje de marketing. Estados y roles: Activo, En pausa, Completado, Archivado; Baja, Normal, Alta, Urgente; Administrador, Miembro. La única tagline autorizada, opcional en la pantalla de acceso y en metadatos, es «El lugar donde quedaste».
 
 ## Accesibilidad
 
@@ -118,9 +118,9 @@ Ningún significado depende solo del color: la prioridad lleva texto, la fase ce
 - `ui/theme/Color.kt` define `BitacoraColors` (los mismos tokens, claro y oscuro), `ui/theme/Theme.kt` el `BitacoraTheme` sin color dinámico de Material You (con las formas de 4, 8, 8, 12 y 14 dp) y `ui/theme/Type.kt` la tipografía con Instrument Sans (TTF estáticos en `res/font/`, licencia OFL). Se accede a los tokens extra con `BitacoraTheme.colors`.
 - Tarjetas con `containerColor = panel`, borde de 1 dp en `line`, sin elevación y forma `medium`. Botón principal con `primary`, uno por pantalla; destructivo con `error` y texto de acción; campos con borde `outline` y forma `small`. Progreso de 6 dp con extremos redondeados, pista `line`. Diálogos con forma `extraLarge`.
 - Navegación con una barra inferior de cuatro destinos (Inicio, Pendientes, Proyectos, Finanzas). Las pantallas secundarias usan `BackScaffold` y los formularios `FormScaffold`, con «Guardar» en la barra superior. Los componentes compartidos están en `ui/Components.kt` y `ui/Fields.kt`.
-- Los gráficos de `ui/charts/` se dibujan con `Canvas` y siguen las reglas de «Gráficos», con estas diferencias táctiles: el valor se lee al tocar (en lugar del tooltip) y cada gráfico lleva su descripción para TalkBack. La cifra grande se reduce lo necesario para caber en una línea, porque un importe no se recorta.
-- `ui/theme/CornerFlap.kt` ofrece `Modifier.cornerFlap(color)` para la solapa de una tarjeta activa (uso: `Modifier.clip(MaterialTheme.shapes.medium).cornerFlap(BitacoraTheme.colors.signal)`). La app todavía no tiene el concepto de tarjeta activa, así que no se usa.
-- Íconos y marca en `res/`: ícono adaptable (`ic_launcher_foreground`, `ic_launcher_monochrome` para el ícono temático de Android 13, fondo `#F6F0E3`), `ic_bitacora_mark` con variante `drawable-night` para la pantalla de acceso, y `ic_stat_bitacora` para notificaciones. Los vectores usan las mismas rutas del isotipo en un lienzo de 96.
+- Los gráficos de `ui/charts/` se dibujan con `Canvas` y siguen las reglas de «Gráficos», con estas diferencias táctiles: el valor se lee al tocar, sin tooltip al pasar el cursor, y cada gráfico lleva su descripción para TalkBack. La cifra grande se reduce lo necesario para caber en una línea, porque un importe no se recorta.
+- `ui/theme/CornerFlap.kt` ofrece `Modifier.cornerFlap(color)` para la solapa de una tarjeta activa (uso: `Modifier.clip(MaterialTheme.shapes.medium).cornerFlap(BitacoraTheme.colors.signal)`). Ninguna pantalla de la app tiene tarjetas activas, así que no se usa.
+- Íconos y marca en `res/`: ícono adaptable (`ic_launcher_foreground`, `ic_launcher_monochrome` para el ícono temático de Android 13, fondo `#F6F0E3`), `ic_bitacora_mark` con variante `drawable-night` para la pantalla de acceso, y `ic_stat_bitacora`, ícono monocromo para la barra de estado, que la app no usa porque no emite notificaciones. Los vectores usan las mismas rutas del isotipo en un lienzo de 96.
 - La actividad llama a `enableEdgeToEdge()` y el fondo de ventana (`#F6F0E3` o `#0F1419`) sigue el modo del sistema (`values/themes.xml` y `values-night/themes.xml`).
 
 ## Qué no hacer
@@ -130,8 +130,8 @@ Ningún significado depende solo del color: la prioridad lleva texto, la fase ce
 - No redondear con valores fuera de la escala (4, 8, 12, 14, 999).
 - No escribir la palabra de la marca en otra fuente ni en mayúsculas sostenidas.
 - No introducir un selector manual de tema ni una librería de componentes.
-- No cambiar el significado de los colores de fase ni migrar los datos existentes.
+- No sustituir los colores de fase que elige el usuario.
 
 ## Comprobaciones
 
-En la web: `pnpm build` sin errores; `grep -RniE "#[0-9a-f]{3,8}\b|rgba?\(" frontend/src` solo debe devolver el bloque de tokens, `BrandMark.vue` y la lista de colores de fase; revisión visual a 1280, 860 y 390 px en claro y oscuro; foco visible por teclado en todos los controles. En Android: `gradle testDebugUnitTest assembleDebug` pasa, el ícono se ve bien en lanzadores circulares y de cuadrado redondeado, y las pantallas se revisan en claro y oscuro con la fuente del sistema al 100 % y al 130 %.
+En la web: `pnpm build` sin errores; `grep -RniE "#[0-9a-f]{3,8}\b|rgba?\(" frontend/src` solo debe devolver el bloque de tokens, la lista de colores de fase y los colores por defecto de `AccountForm.vue`, `CategoriesView.vue` y `GoalForm.vue`; revisión visual a 1280, 860 y 390 px en claro y oscuro; foco visible por teclado en todos los controles. En Android: `gradle testDebugUnitTest assembleDebug` pasa, el ícono se ve bien en lanzadores circulares y de cuadrado redondeado, y las pantallas se revisan en claro y oscuro con la fuente del sistema al 100 % y al 130 %.

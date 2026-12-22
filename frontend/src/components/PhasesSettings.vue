@@ -88,7 +88,7 @@ const add = () =>
         Object.assign(draft, { name: '', color: DEFAULT_COLOR, is_closed: false });
     });
 
-// Con tareas hay que elegir adónde van; el selector reemplaza al prompt() con numeración manual.
+// Con tareas hay que elegir adónde van, en un selector.
 function askRemove(f) {
     const options = rows.filter(x => x.id !== f.id);
     removing.value = { id: f.id, name: f.name, count: taskCount(f.id), options, moveTo: options[0]?.id ?? null };

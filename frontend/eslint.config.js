@@ -2,8 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 import vue from 'eslint-plugin-vue';
 
-// Solo reglas de corrección (variables sin usar, errores de plantilla, etc.): el formato lo decide .prettierrc.json y el código
-// existente mezcla estilos, así que no se activa ninguna regla de estilo.
+// Solo reglas de corrección (variables sin usar, errores de plantilla, etc.), ninguna de estilo: el formato lo decide .prettierrc.json.
 export default [
     { ignores: ['dist/**'] },
     js.configs.recommended,
@@ -14,7 +13,7 @@ export default [
         },
         rules: {
             'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
-            // Modal y Sparkline son nombres de una palabra; renombrarlos no aporta nada.
+            // Admite los componentes de una sola palabra (Modal, Sparkline).
             'vue/multi-word-component-names': 'off',
         },
     },

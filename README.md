@@ -1,8 +1,10 @@
 # Bitácora
 
-Gestor de proyectos personales: proyectos con subproyectos ilimitados, tareas con lista de verificación, fases de kanban configurables por proyecto, vistas de tablero y tabla, y usuarios con roles. La interfaz es adaptable a pantallas estrechas y está en español. Además hay una app nativa de Android (Kotlin + Jetpack Compose) que usa la misma API.
+Gestor de proyectos y finanzas personales: proyectos con subproyectos ilimitados, tareas con lista de verificación, fases de kanban configurables por proyecto, vistas de tablero y tabla, usuarios con roles, finanzas privadas de cada usuario y un tablero de inicio que reúne finanzas, tareas y proyectos. La interfaz es adaptable a pantallas estrechas, sigue el modo claro u oscuro del sistema y está en español. Una app nativa de Android (Kotlin + Jetpack Compose) usa la misma API.
 
-PHP 8.3 (API REST sin dependencias, sin Composer; no usar sintaxis exclusiva de 8.4) + Vue 3 (Vite, pnpm) + MariaDB. Versión vigente: ver `backend/VERSION` (la app de Android tiene la suya en `android/VERSION`).
+Las finanzas incluyen cuentas (efectivo, corriente, ahorros, tarjeta de crédito, préstamo, inversión y otras), categorías, movimientos y transferencias, presupuesto mensual, recurrentes, metas de ahorro, reportes y el costo de cada proyecto. La moneda es el peso colombiano (COP).
+
+PHP 8.3 (API REST sin dependencias, sin Composer y sin sintaxis exclusiva de 8.4) + Vue 3 (Vite, pnpm) + MariaDB. Versión vigente: ver `backend/VERSION` (la app de Android tiene la suya en `android/VERSION`).
 
 ## Puesta en marcha
 
@@ -30,9 +32,9 @@ El mismo build sirve en la raíz de un dominio o subdominio y en una carpeta. Ap
 
 ```bash
 # Raíz de dominio/subdominio
-cd frontend && pnpm build
+pnpm --dir frontend build
 # Carpeta (p. ej. https://host/bitacora/): el prefijo se fija al compilar
-cd frontend && VITE_BASE=/bitacora/ pnpm build
+VITE_BASE=/bitacora/ pnpm --dir frontend build
 
 cp -r frontend/dist/* backend/public/      # junto a index.php y .htaccess
 ```
@@ -45,11 +47,11 @@ Requisitos de Apache: `mod_rewrite`, `mod_headers` (cabeceras de seguridad y `X-
 php backend/tests/run.php [filtro]   # pruebas de integración de la API (unos 30 s)
 ```
 
-Usan una base de datos aparte (`BITACORA_TEST_DB`, por defecto `project_admin`) que se recrea desde `backend/database/schema.sql` en cada ejecución; el usuario de la base debe poder crearla o tener permisos sobre ella, y el runner se niega a usar `DB_NAME`. El frontend se comprueba con `cd frontend && pnpm build`.
+Las pruebas usan una base de datos aparte (`BITACORA_TEST_DB`, por defecto `project_admin`) que se recrea desde `backend/database/schema.sql` en cada ejecución; el usuario de la base debe poder crearla o tener permisos sobre ella, y el runner se niega a usar `DB_NAME`. El frontend se comprueba con `cd frontend && pnpm build`.
 
 ## App de Android
 
-Cliente nativo en `android/` (Android 16 o superior), sin cambios en el backend. Se compila abriendo la carpeta con Android Studio (JDK 17+, SDK 36) o con `cd android && gradle assembleDebug`. Se conecta a `https://bitacora.sigifredo.dev`; para usar otro servidor se compila con `-PserverUrl=…` (en el emulador, `http://10.0.2.2:8000`). El APK de release se firma con `android/keystore.properties` (fuera de git). Detalle en [`android/README.md`](android/README.md).
+Cliente nativo en `android/` (Android 16 o superior) de la misma API. Se compila abriendo la carpeta con Android Studio (JDK 17+, SDK 36) o con `cd android && gradle assembleDebug`. Se conecta a `https://bitacora.sigifredo.dev`; para usar otro servidor se compila con `-PserverUrl=…` (en el emulador, `http://10.0.2.2:8000`). El APK de release se firma con `android/keystore.properties` (fuera de git). Detalle en [`android/README.md`](android/README.md).
 
 ## Modelo
 
@@ -58,11 +60,15 @@ Cliente nativo en `android/` (Android 16 o superior), sin cambios en el backend.
 - `tasks`: pertenecen a un proyecto y a una fase de ese mismo proyecto; `position` ordena dentro de la fase; admiten lista de verificación (`checklist`). `tasks.assignee_id` es el responsable (pasa a NULL si se elimina el usuario).
 - Progreso: una fase con `is_closed = 1` cuenta como trabajo terminado; el progreso de un proyecto incluye las tareas de sus subproyectos.
 - `users`: cuentas con rol `admin` o `member`; no hay pertenencia a proyectos, cualquier usuario autenticado ve y edita todo. Sesión por cookie PHP con vigencia `SESSION_LIFETIME`; cambiar la contraseña cierra las demás sesiones (`session_version`). Las peticiones que modifican datos exigen la cabecera `X-Requested-With: fetch`. El login limita los intentos fallidos (`login_attempts`, respuesta 429).
+- Finanzas (tablas `fi_*`): cuentas, categorías, movimientos, presupuestos, recurrentes, metas y valorizaciones, todo privado de cada usuario, también frente a un administrador. Los importes son enteros en centavos con signo y el saldo de una cuenta se calcula, no se guarda. Un movimiento se puede atribuir a un proyecto.
 - Los `PUT` son parciales: los campos ausentes conservan su valor y un `null` explícito vacía los que admiten nulo.
 - `backend/database/schema.sql` crea el esquema completo en una base vacía (no hay migraciones). Detalle de tablas y reglas en [`docs/base-de-datos.md`](docs/base-de-datos.md).
 
 ## Más documentación
 
+- [`docs/iniciar-backend.md`](docs/iniciar-backend.md): instalación del backend en una máquina local, con Apache o con el servidor embebido de PHP.
 - [`docs/despliegue-cpanel.md`](docs/despliegue-cpanel.md): instalación en un hosting con cPanel y generación de los zips de despliegue.
+- [`docs/base-de-datos.md`](docs/base-de-datos.md): tablas y reglas de la base de datos.
+- [`docs/sistema-de-diseno.md`](docs/sistema-de-diseno.md): identidad, color, tipografía, componentes y gráficos de la web y de Android.
 - [`android/README.md`](android/README.md): compilación, uso y alcance de la app de Android.
-- [`CHANGELOG.md`](CHANGELOG.md): historial de versiones (la vigente está en `backend/VERSION`).  El de la app de Android está en [`android/CHANGELOG.md`](android/CHANGELOG.md).
+- [`CHANGELOG.md`](CHANGELOG.md): historial de versiones (la vigente está en `backend/VERSION`). El de la app de Android está en [`android/CHANGELOG.md`](android/CHANGELOG.md).

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Lo que el tablero y «Tareas pendientes» piden de las cuentas, en una sola petición en vez de una por préstamo y por tarjeta. */
+/** Lo que el tablero y «Tareas pendientes» piden de todos los préstamos y tarjetas, en una sola petición. */
 final class UpcomingController
 {
     /**
