@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
     align-items: flex-start;
     justify-content: center;
     padding-top: 8vh;
-    z-index: 10;
+    z-index: 22; // sobre la barra superior y el cajón del modo estrecho
 }
 
 // El contenido llega por el slot y pertenece al componente que abre el modal: de ahí los :deep.
