@@ -65,7 +65,7 @@ Fuentes variables autoalojadas con `@fontsource-variable/instrument-sans` y `@fo
 |---|---|---|---|
 | `h1` | 22 / 28 px (19 / 24 bajo 600 px) | 600, −0,01 em | Encabezado de proyecto y de vista |
 | `h2` | 18 / 24 px | 600, −0,01 em | Secciones y encabezado de modal |
-| `h3` | 15 / 22 px | 600 | Títulos de tarjeta de proyecto |
+| `h3` | 15 / 22 px | 600 | Subtítulos dentro de una sección |
 | Texto | 14 / 20 px | 400 | Cuerpo, celdas, tarjetas |
 | Texto destacado | 14 / 20 px | 500 (600 en filas activas) | Botones, pestañas |
 | Etiqueta de campo | 12 / 16 px | 500 (600 en encabezados de tabla) | `label`, encabezados de tabla |
@@ -84,26 +84,34 @@ Las superficies son planas: el único recurso de profundidad es el borde de 1 px
 - **Botones.** Fondo `--panel`, borde `--line`, radio 8 px; al pasar el cursor el borde pasa a `--accent`. Solo un `primary` por vista o modal. `danger` colorea el texto con `--danger`; `danger.solid` rellena y es el botón de confirmación de los borrados, con texto de acción («Eliminar»), nunca «Aceptar». `icon` y `link` son variantes compactas.
 - **Formularios.** Campos con fondo `--bg`, borde `--line-strong`, radio 8 px, borde `--text` al pasar el cursor y `--accent` con foco. El mensaje de error va debajo, en `--danger`, 12 px, con la causa y cómo corregirla.
 - **Etiquetas (`.badge`).** Pastilla de 999 px. La prioridad se distingue por relleno y texto, no por tono: Baja (contorno), Normal (relleno `--line`), Alta (relleno `--text`) y Urgente (`--danger`). El estado del proyecto usa `st-paused`, `st-completed` y `st-archived`; Activo no lleva etiqueta.
-- **Barra lateral y árbol.** Fondo `--panel`, filete derecho. La fila activa lleva relleno `--line` y peso 600, sin color de acento en el texto; al pasar el cursor, `--line` al 55 %.
+- **Barra lateral y árbol.** Arriba «+ Nuevo» (botón principal que abre un menú: Movimiento, Tarea, Proyecto, con la cuenta o el proyecto que se esté viendo ya elegidos); debajo, solo Hoy, Tareas y Finanzas (con el contador de recurrentes por registrar) y el árbol de proyectos, que oculta los completados y archivados tras «Mostrar cerrados». Bajo 860 px «+ Nuevo» está también en la barra superior. Fondo `--panel`, filete derecho. La fila activa lleva relleno `--line` y peso 600, sin color de acento en el texto; al pasar el cursor, `--line` al 55 %.
 - **Tablero.** Columnas de 12 px de radio con borde superior de 3 px del color de la fase; tarjetas de 8 px con borde `--line`. La solapa (cuadrado de 18 px en la esquina superior derecha en `--signal`, con el radio interior de la tarjeta) marca la tarjeta con el foco del teclado. El avatar es `--text` sobre `--bg`.
-- **Proyectos.** Tarjeta de 8 px; la barra de progreso mide 6 px, pista `--line`, relleno `--accent`; la pestaña activa lleva una línea inferior de 2 px en `--accent`. El porcentaje se escribe «62 %», con espacio.
+- **Pestañas.** Las secciones de finanzas (Cuentas, Movimientos, Presupuesto, Recurrentes, Metas, Reportes) y las vistas de un proyecto (Tablero, Tabla, Finanzas) son pestañas; la activa lleva una línea inferior de 2 px en `--accent`. Categorías se abre desde Presupuesto.
+- **Proyectos.** La barra de progreso mide 6 px, pista `--line`, relleno `--accent`. El porcentaje se escribe «62 %», con espacio. Las acciones poco frecuentes (editar, nuevo subproyecto, configurar fases) van en el menú «⋯» y eliminar, dentro del formulario de edición.
+- **Menús (`ActionMenu`).** Panel de 8 px con `--shadow-pop`; se abre con clic o teclado, se recorre con las flechas y se cierra con Esc o al salir de él.
 - **Fases.** El color es un dato del usuario. El formulario de fase nueva propone Sepia `#8A7E68`, y bajo el selector hay seis muestras sugeridas (Sepia `#8A7E68`, Cereza `#C95D6F`, Ocre `#A9751B`, Musgo `#578D45`, Pizarra `#5384A8`, Ciruela `#AD68A2`) que superan 3:1 contra `--panel` en ambos modos. Los colores de fase no llevan texto encima y una fase cerrada muestra además una marca de verificación, para que el estado no dependa del color.
-- **Tabla (`.grid`).** Radio de 8 px con borde, encabezados de 12 px en `--muted`, cifras tabulares, fila al pasar el cursor con `--accent` al 7 %, vencidas en `--danger` con peso 600.
-- **Modal.** Fondo `--panel`, borde `--line`, radio 14 px, `--shadow-pop`, relleno 20/22 px. Bajo 600 px ocupa toda la pantalla, sin radio ni sombra.
+- **Tabla (`.grid`).** Radio de 8 px con borde, encabezados de 12 px en `--muted`, cifras tabulares, fila al pasar el cursor con `--accent` al 7 %, vencidas en `--danger` con peso 600. Bajo 600 px las de tareas, movimientos y presupuesto se muestran como bloques, con lo principal en la primera línea y sin desplazamiento horizontal.
+- **Completar.** Una tarea se completa con su casilla, sin abrirla: pasa a la primera fase cerrada de su proyecto y el aviso ofrece «Deshacer».
+- **Por atender.** En «Hoy», tareas y pagos comparten una lista por fecha (Vencido, Hoy, Próximos 7 días) y cada fila se resuelve ahí: casilla, «Registrar» o «Pagar».
+- **Modal.** Fondo `--panel`, borde `--line`, radio 14 px, `--shadow-pop`, relleno 20/22 px. Bajo 600 px ocupa toda la pantalla, sin radio ni sombra. El foco inicial va al campo principal (en un movimiento, el importe). Con cambios sin guardar, cerrar por el fondo, Esc o × pide confirmación. Los campos secundarios se pliegan bajo «Más detalles».
+- **Confirmaciones (`ConfirmDialog`).** No se usan `confirm()` ni `alert()`. El botón lleva la acción («Eliminar», «Descartar»), el foco empieza en «Cancelar» y cancelar nunca ejecuta nada; si hay dos formas de hacer algo, son dos botones en el mismo diálogo.
+- **Avisos (`ToastHost`).** Cada alta, edición o borrado confirma con una frase breve abajo al centro, que se va sola (3,5 s; 8 s si ofrece una acción o es un error) y se detiene mientras se apunta o enfoca.
 - **Inicio de sesión.** Tarjeta con radio 14 px y relleno 28 px, isotipo de 64 px y la palabra «Bitácora» debajo; el pie con la versión usa `--font-mono`.
 - **Estados vacíos y mensajes.** Una oración en `--muted` con la acción siguiente, sin ilustraciones ni emojis. Los errores van en `--danger` con la causa y qué hacer. La confirmación de éxito es texto breve en `--text`, sin verde.
+- **Fechas.** «24 dic», con el año solo si no es el actual; «ayer», «hoy» o «mañana» si está a un día (`formatDate` en `dates.js`). En «Por atender», relativas («en 4 días», «hace 2 días»).
+- **Un solo usuario.** Con un único usuario activo se ocultan el campo, la columna, el filtro y el avatar de responsable.
 
 ## Gráficos
 
-Gráficos SVG propios, sin dependencias, en `components/charts/` (`ColumnChart`, `LineChart`, `BarList`, `Sparkline`) dentro de un `ChartCard`. Reglas:
+Gráficos SVG propios, sin dependencias, en `components/charts/` (`ColumnChart`, `LineChart`, `BarList`) dentro de un `ChartCard`. Reglas:
 
 - **El color sigue a la entidad, no al orden.** Ingresos siempre azul, gastos siempre naranja, patrimonio violeta; un filtro nunca repinta lo que sigue visible. Los colores de estado (`--danger`, `--pos`) no se usan como serie.
-- **Una forma por trabajo.** Columnas agrupadas para dos series por mes, línea de una serie para el patrimonio, barras horizontales ordenadas de mayor a menor y de una sola tonalidad para el reparto por categoría (nunca dona), cifra grande para el dato principal y sparkline para su tendencia. Sin doble eje.
+- **Una forma por trabajo.** Columnas agrupadas para dos series por mes, línea de una serie para el patrimonio, para el reparto por categoría, barras horizontales ordenadas de mayor a menor y de una sola tonalidad o, a elección, una torta (nunca dona) con el color de cada categoría y una leyenda con nombre, importe y porcentaje, cifra grande para el dato principal y sparkline para su tendencia. Sin doble eje.
 - **Marcas finas.** Columnas de 24 px como máximo con el extremo de datos redondeado a 4 px y la base recta, 2 px de aire entre columnas; líneas de 2 px; punto final de 8 px con un anillo de 2 px del color de la superficie; área al 10 %; rejilla de 1 px sólida en `--line` y base en `--line-strong`.
 - **Texto en tinta, no en el color de la serie.** Ejes, valores y leyendas usan `--text` y `--muted`; la identidad la da la marca de color al lado. Leyenda con dos o más series; con una, el título basta. Solo se rotula el último punto de la línea; el resto va en el tooltip.
-- **Interacción por defecto.** Tooltip al pasar el cursor o enfocar con el teclado (cada grupo de columnas es un destino de foco), con el valor en negrita y el nombre de la serie en `--muted`, y botón «Ver como tabla» en cada tarjeta, de modo que ningún dato dependa solo del color o del tooltip.
+- **Interacción por defecto.** Tooltip al pasar el cursor o enfocar con el teclado (cada grupo de columnas es un destino de foco), con el valor en negrita y el nombre de la serie en `--muted`, y botón «Ver como tabla» en las tarjetas de columnas y de línea (las barras y la leyenda de la torta ya escriben sus cifras), de modo que ningún dato dependa solo del color o del tooltip.
 - **Filtro único arriba.** En Reportes un periodo (3, 6, 12 o 24 meses) acota todas las tarjetas; mientras recarga, los gráficos se quedan en su sitio a menor opacidad.
-- **Una sola cifra grande por vista** (el patrimonio del tablero, 48 px, sin cifras tabulares).
+- **Una sola cifra grande por vista** (en la app de Android, el patrimonio del tablero, sin cifras tabulares). «Hoy» no lleva gráficos: muestra cifras del mes y las categorías al 80 % de su límite o más.
 
 ## Voz
 

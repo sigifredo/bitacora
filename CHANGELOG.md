@@ -3,6 +3,35 @@
 Cambios relevantes del backend y el frontend (comparten versión). La app de Android tiene su propio registro en [`android/CHANGELOG.md`](android/CHANGELOG.md).
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); la versión vigente está en `backend/VERSION`.
 
+## [Sin publicar]
+
+### Añadido
+
+- «Hoy» (antes «Inicio»): una sola lista «Por atender» con las tareas y los pagos vencidos o de los próximos 7 días, incluidas las tarjetas, y cada fila se resuelve ahí (completar, «Registrar», «Pagar»).
+- Completar una tarea con una casilla desde «Hoy» y las tablas, con «Deshacer».
+- Botón «+ Nuevo» (movimiento, tarea o proyecto) desde cualquier pantalla; la tarea nueva permite elegir proyecto.
+- Avisos al guardar, registrar y eliminar, y diálogos de confirmación propios.
+- En Movimientos, periodos rápidos (este mes, mes pasado, todo, entre fechas) y neto junto a ingresos y gastos.
+- En Reportes, el gasto por categoría se puede ver como gráfico de torta.
+
+### Cambiado
+
+- La barra lateral queda en Hoy, Tareas, Finanzas y los proyectos; las secciones de finanzas son pestañas, Categorías se abre desde Presupuesto y los proyectos completados o archivados se ocultan del árbol.
+- «Tareas pendientes» pasa a «Tareas» (`/tareas`; `/pendientes` redirige) y ya no repite los pagos ni las tarjetas de proyectos. Las tareas de proyectos en pausa o cerrados se ocultan salvo que se pidan.
+- El inicio ya no muestra el gráfico de 6 meses ni las metas, que siguen en Reportes y Metas.
+- En un proyecto, «Fases» y «+ Subproyecto» van en el menú «⋯», «Eliminar» en el formulario de edición y se quitan la línea de finanzas y el recuento de tareas propias de la cabecera.
+- El formulario de movimiento empieza por el importe y pliega nota, meta y proyecto.
+- Las fechas se muestran como «24 dic». Con un solo usuario activo no aparece el responsable.
+- En Reportes, el gasto por categoría ofrece «Gráfico de barras» y «Gráfico de torta»; desaparece su vista de tabla, que repetía las barras.
+
+### Corregido
+
+- Al eliminar un proyecto con movimientos, cancelar la segunda pregunta ya no elimina el proyecto.
+- Cerrar un formulario con cambios por accidente pide confirmación.
+- El foco inicial de movimiento y recurrente cae en el importe.
+- En teléfonos, el inicio ya no se desborda, Movimientos muestra el importe y Presupuesto el límite.
+- En teléfonos, la barra superior ya no tapa el título ni el botón de cerrar de los formularios.
+
 ## [0.11.0] - 2026-12-21
 
 ### Añadido

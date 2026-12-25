@@ -34,5 +34,5 @@ Los campos `principal`, `rate_ea`, `term_months` y `start_date` de un préstamo 
 
 ## Orden de las consultas de tareas
 
-- `GET /api/tasks/pending` (pantalla «Tareas pendientes» y tablero de inicio): solo tareas en fases no cerradas; prioridad (`urgent`, `high`, `normal`, `low`), luego `created_at` y `id` ascendente; las más antiguas primero.
+- `GET /api/tasks/pending` (pantallas «Tareas» y «Hoy»): solo tareas en fases no cerradas; prioridad (`urgent`, `high`, `normal`, `low`), luego `created_at` y `id` ascendente; las más antiguas primero.
 - `GET /api/projects/{id}/tasks`: orden del tablero, por `phases.position` y `tasks.position` (orden manual con arrastrar y soltar).
