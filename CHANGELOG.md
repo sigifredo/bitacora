@@ -3,7 +3,7 @@
 Cambios relevantes del backend y el frontend (comparten versión). La app de Android tiene su propio registro en [`android/CHANGELOG.md`](android/CHANGELOG.md).
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); la versión vigente está en `backend/VERSION`.
 
-## [Sin publicar]
+## [0.12.0] - 2026-12-25
 
 ### Añadido
 
@@ -32,6 +32,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - El foco inicial de movimiento y recurrente cae en el importe.
 - En teléfonos, el inicio ya no se desborda, Movimientos muestra el importe y Presupuesto el límite.
 - En teléfonos, la barra superior ya no tapa el título ni el botón de cerrar de los formularios.
+
+### Notas de actualización
+
+- Sin cambios de esquema respecto a 0.11.0. En el backend basta con subir `src/Finance.php` y `VERSION`; el frontend se sube completo, borrando antes la carpeta `assets/` del servidor.
 
 ## [0.11.0] - 2026-12-21
 
