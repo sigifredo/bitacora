@@ -40,6 +40,18 @@ export function relativeDay(date) {
     return d > 0 ? `en ${d} días` : `hace ${-d} ${d === -1 ? 'día' : 'días'}`;
 }
 
+/**
+ * «24 dic», con el año solo si no es el actual; «ayer», «hoy» o «mañana» si está a un día. Con `relative = false` da
+ * siempre el día y el mes, para frases como «venció el …».
+ */
+export function formatDate(date, relative = true) {
+    if (!date) return '';
+    const near = relative && { '-1': 'ayer', 0: 'hoy', 1: 'mañana' }[daysUntil(date)];
+    if (near) return near;
+    const [y, , d] = date.split('-').map(Number);
+    return `${d} ${monthShort(date.slice(0, 7))}${y === Number(today().slice(0, 4)) ? '' : ` ${y}`}`;
+}
+
 /** Suma `n` días a una fecha `YYYY-MM-DD`. */
 export function addDays(date, n) {
     const [y, m, d] = date.split('-').map(Number);

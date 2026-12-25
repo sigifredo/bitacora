@@ -17,8 +17,8 @@
                     <template v-else-if="c.key === 'phase' || c.key === 'phase_name'"><span class="dot" :style="{ background: t.phase_color }" />{{ t.phase_name }}</template>
                     <template v-else-if="c.key === 'assignee'">{{ t.assignee_name ?? '' }}</template>
                     <span v-else-if="c.key === 'priority'" class="badge" :class="`prio-${t.priority}`">{{ PRIORITY[t.priority] }}</span>
-                    <template v-else-if="c.key === 'created_at'">{{ t.created_at.slice(0, 10) }}</template>
-                    <template v-else-if="c.key === 'due_date'">{{ t.due_date ?? '' }}</template>
+                    <template v-else-if="c.key === 'created_at'">{{ formatDate(t.created_at.slice(0, 10)) }}</template>
+                    <template v-else-if="c.key === 'due_date'">{{ formatDate(t.due_date) }}</template>
                 </td>
             </tr>
             <tr v-if="!rows.length" class="empty">
@@ -31,7 +31,7 @@
 <script setup>
 import { computed } from 'vue';
 import { PRIORITY, auth } from '../store.js';
-import { isOverdue } from '../dates.js';
+import { formatDate, isOverdue } from '../dates.js';
 import { completeTask, completing } from '../composables/useCompleteTask.js';
 
 const props = defineProps({

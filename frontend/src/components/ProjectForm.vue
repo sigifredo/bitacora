@@ -30,7 +30,12 @@
                 <label>Fecha límite<input type="date" v-model="form.due_date" /></label>
             </div>
             <p v-if="error" class="error">{{ error }}</p>
-            <footer><button type="button" @click="$emit('close')">Cancelar</button><button class="primary">Guardar</button></footer>
+            <footer>
+                <button v-if="project" type="button" class="danger" @click="$emit('delete')">Eliminar</button>
+                <span class="spacer" />
+                <button type="button" @click="$emit('close')">Cancelar</button>
+                <button class="primary">Guardar</button>
+            </footer>
         </form>
     </Modal>
 </template>
@@ -43,7 +48,7 @@ import { STATUS, store } from '../store.js';
 import { toast } from '../composables/useToast.js';
 
 const props = defineProps({ project: Object, parentId: { type: Number, default: null } });
-const emit = defineEmits(['close', 'saved']);
+const emit = defineEmits(['close', 'saved', 'delete']);
 
 const form = reactive({
     name: props.project?.name ?? '',

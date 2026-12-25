@@ -42,9 +42,10 @@ function step(delta) {
     list[(list.indexOf(document.activeElement) + delta + list.length) % list.length]?.focus();
 }
 
-// Cierra al salir del menú con el teclado o al pulsar fuera.
+// Cierra al salir del menú con el teclado o al pulsar fuera. Al desmontarse la vista con el foco puesto también llega
+// un `focusout`, ya sin `root`.
 const leave = e => {
-    if (!root.value.contains(e.relatedTarget)) close();
+    if (root.value && !root.value.contains(e.relatedTarget)) close();
 };
 
 function pick(item) {

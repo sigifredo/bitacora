@@ -6,7 +6,7 @@
     <p v-if="project" class="muted scope">
         Movimientos del proyecto <router-link :to="`/projects/${project.id}`">{{ project.name }}</router-link> · <router-link to="/finanzas/movimientos">Ver todos</router-link>
     </p>
-    <TransactionTable :project-id="project?.id ?? null" />
+    <TransactionTable :project-id="project?.id ?? null" :initial-period="route.query.periodo === 'mes' ? 'month' : 'all'" />
 </template>
 
 <script setup>

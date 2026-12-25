@@ -12,7 +12,7 @@
             <li v-for="r in due" :key="r.id" class="due">
                 <div class="info">
                     <strong>{{ title(r) }}</strong>
-                    <small class="muted">{{ r.next_date }} · {{ FREQUENCY[r.frequency] }} · {{ r.account_name }}<template v-if="r.type === 'transfer'"> → {{ r.to_account_name }}</template></small>
+                    <small class="muted">{{ formatDate(r.next_date) }} · {{ FREQUENCY[r.frequency] }} · {{ r.account_name }}<template v-if="r.type === 'transfer'"> → {{ r.to_account_name }}</template></small>
                 </div>
                 <span class="amount" :class="{ pos: r.type === 'income' }">{{ r.type === 'expense' ? '−' : '' }}{{ formatMoney(r.amount) }}</span>
                 <div class="buttons">
@@ -30,7 +30,7 @@
             <li v-for="r in upcoming" :key="r.id">
                 <div class="info">
                     <strong>{{ title(r) }}</strong>
-                    <small class="muted">{{ r.next_date }} · {{ FREQUENCY[r.frequency] }} · {{ r.account_name }}<template v-if="r.type === 'transfer'"> → {{ r.to_account_name }}</template><template v-if="r.end_date"> · hasta {{ r.end_date }}</template></small>
+                    <small class="muted">{{ formatDate(r.next_date) }} · {{ FREQUENCY[r.frequency] }} · {{ r.account_name }}<template v-if="r.type === 'transfer'"> → {{ r.to_account_name }}</template><template v-if="r.end_date"> · hasta el {{ formatDate(r.end_date, false) }}</template></small>
                 </div>
                 <span class="amount" :class="{ pos: r.type === 'income' }">{{ r.type === 'expense' ? '−' : '' }}{{ formatMoney(r.amount) }}</span>
                 <div class="buttons"><button class="link" @click="editing = r">Editar</button></div>
@@ -44,7 +44,7 @@
             <li v-for="r in finished" :key="r.id" class="finished">
                 <div class="info">
                     <strong>{{ title(r) }}</strong>
-                    <small class="muted">terminó el {{ r.end_date }} · {{ FREQUENCY[r.frequency] }}</small>
+                    <small class="muted">terminó el {{ formatDate(r.end_date, false) }} · {{ FREQUENCY[r.frequency] }}</small>
                 </div>
                 <span class="amount">{{ formatMoney(r.amount) }}</span>
                 <div class="buttons"><button class="link" @click="editing = r">Editar</button></div>
@@ -60,7 +60,7 @@
                 <label>Importe<MoneyInput v-model="adjust.amount" required autofocus /></label>
                 <label>Fecha<input v-model="adjust.date" type="date" required /></label>
             </div>
-            <p class="muted">La próxima ocurrencia se calcula desde la fecha prevista ({{ adjusting.next_date }}), no desde la que pongas aquí.</p>
+            <p class="muted">La próxima ocurrencia se calcula desde la fecha prevista ({{ formatDate(adjusting.next_date) }}), no desde la que pongas aquí.</p>
             <p v-if="adjustError" class="error">{{ adjustError }}</p>
             <footer><button type="button" @click="adjusting = null">Cancelar</button><button class="primary">Registrar</button></footer>
         </form>
@@ -73,6 +73,7 @@ import Modal from '../../components/Modal.vue';
 import MoneyInput from '../../components/MoneyInput.vue';
 import RecurringForm from '../../components/RecurringForm.vue';
 import { api } from '../../api.js';
+import { formatDate } from '../../dates.js';
 import { formatMoney } from '../../money.js';
 import { FREQUENCY, finance } from '../../store.js';
 import { useGuard } from '../../composables/useGuard.js';

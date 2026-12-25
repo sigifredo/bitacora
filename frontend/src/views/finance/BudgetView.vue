@@ -46,15 +46,15 @@
         </thead>
         <tbody>
             <tr v-for="r in rows" :key="r.category_id" :class="{ child: r.parent_id !== null, archived: r.is_archived }">
-                <td>
+                <td class="name">
                     <span class="dot" :style="{ background: r.color }" />{{ r.name }}
                     <small v-if="r.rollover" class="muted" :title="'Acumula el sobrante al mes siguiente'"> ↻ {{ r.carry ? `arrastre ${formatMoney(r.carry)}` : 'acumula' }}</small>
                 </td>
                 <td class="limit">
                     <MoneyInput v-model="limits[r.category_id]" placeholder="Sin límite" :aria-label="`Límite de ${r.name}`" @change="save(r, $event)" />
                 </td>
-                <td class="amount">{{ formatMoney(r.spent) }}</td>
-                <td class="amount" :class="{ neg: r.available !== null && r.available < 0, pos: r.available !== null && r.available > 0 }">{{ r.available === null ? '—' : formatMoney(r.available) }}</td>
+                <td class="amount spent">{{ formatMoney(r.spent) }}</td>
+                <td class="amount left" :class="{ neg: r.available !== null && r.available < 0, pos: r.available !== null && r.available > 0 }">{{ r.available === null ? '—' : formatMoney(r.available) }}</td>
                 <td class="bar-col"><ProgressBar v-if="r.budget !== null || r.carry" :value="r.spent" :max="(r.budget ?? 0) + r.carry" :label="`Gastado de ${r.name}`" /></td>
             </tr>
             <tr v-if="data && !rows.length">
@@ -205,9 +205,56 @@ const copyPrevious = () =>
     font-size: 12px;
 }
 
+// En un teléfono cada categoría es un bloque: nombre y límite arriba; gastado y disponible, rotulados, y la barra debajo.
 @media (max-width: $breakpoint-compact) {
-    .budget .bar-col {
-        display: none;
+    .summary {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+    .budget {
+        display: block;
+        white-space: normal;
+
+        thead {
+            display: none;
+        }
+        tbody {
+            display: block;
+        }
+        tbody tr {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            align-items: center;
+            gap: 4px var(--s-3);
+            padding: var(--s-2) var(--s-3);
+            border-bottom: 1px solid var(--line);
+        }
+        tbody td {
+            display: block;
+            padding: 0;
+            border: 0;
+            text-align: left;
+        }
+        td.spent,
+        td.left {
+            font-size: 12px;
+        }
+        td.spent::before {
+            content: 'Gastado ';
+            color: var(--muted);
+        }
+        td.left {
+            text-align: right;
+
+            &::before {
+                content: 'Disponible ';
+                color: var(--muted);
+            }
+        }
+        td.bar-col {
+            grid-column: 1 / -1;
+            width: auto;
+        }
     }
 }
 </style>

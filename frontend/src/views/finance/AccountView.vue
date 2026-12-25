@@ -14,7 +14,7 @@
             <span class="muted">{{ account.type === 'investment' ? 'Valor' : 'Saldo' }}</span>
             <strong class="amount" :class="{ neg: account.value < 0 }">{{ formatMoney(account.value) }}</strong>
             <small v-if="account.type === 'investment'" class="muted">
-                Aportado {{ formatMoney(account.balance) }}<template v-if="account.valued_on"> · valorizada el {{ account.valued_on }}</template><template v-else> · sin valorizar: registra su valor abajo</template>
+                Aportado {{ formatMoney(account.balance) }}<template v-if="account.valued_on"> · valorizada el {{ formatDate(account.valued_on, false) }}</template><template v-else> · sin valorizar: registra su valor abajo</template>
             </small>
             <small v-if="account.type === 'credit_card' && account.credit_limit" class="muted">
                 Cupo {{ formatMoney(account.credit_limit) }} · disponible {{ formatMoney(account.credit_limit + account.balance) }}
@@ -29,7 +29,7 @@
                 <small v-if="card.available !== null" class="muted">Disponible {{ formatMoney(card.available) }} de {{ formatMoney(account.credit_limit) }}</small>
             </div>
             <dl v-if="card.statement_date" class="statement">
-                <div><dt>Último corte</dt><dd>{{ card.statement_date }} · debías {{ formatMoney(card.statement_balance) }}</dd></div>
+                <div><dt>Último corte</dt><dd>{{ formatDate(card.statement_date) }} · debías {{ formatMoney(card.statement_balance) }}</dd></div>
                 <div><dt>Abonos desde el corte</dt><dd>{{ formatMoney(card.payments_since) }}</dd></div>
                 <div>
                     <dt>Por pagar</dt>
@@ -38,7 +38,7 @@
                         <template v-if="card.payment_date && card.due_amount > 0"> · {{ dueText }}</template>
                     </dd>
                 </div>
-                <div><dt>Próximo corte</dt><dd>{{ card.next_statement_date }}</dd></div>
+                <div><dt>Próximo corte</dt><dd>{{ formatDate(card.next_statement_date) }}</dd></div>
             </dl>
             <p v-else class="muted">Indica el día de corte y el de pago de la tarjeta («Editar cuenta») para ver cuánto debes pagar y cuándo.</p>
         </section>
@@ -52,7 +52,7 @@
                 </div>
                 <div class="next">
                     <template v-if="loan.next">
-                        <span class="muted">Cuota {{ loan.next.n }} de {{ loan.rows.length }} · {{ loan.next.date }} ({{ whenText(loan.next.date) }})</span>
+                        <span class="muted">Cuota {{ loan.next.n }} de {{ loan.rows.length }} · {{ formatDate(loan.next.date, false) }} ({{ whenText(loan.next.date) }})</span>
                         <strong class="amount" :class="{ neg: daysUntil(loan.next.date) < 0 }">{{ formatMoney(loan.next.payment) }}</strong>
                         <small class="muted">capital {{ formatMoney(loan.next.capital) }} · intereses {{ formatMoney(loan.next.interest) }}</small>
                         <button class="primary" @click="paying = true">Pagar cuota</button>
@@ -65,7 +65,7 @@
                         <thead><tr><th>#</th><th>Vence</th><th class="num">Cuota</th><th class="num">Capital</th><th class="num">Intereses</th><th class="num">Deuda</th></tr></thead>
                         <tbody>
                             <tr v-for="r in loan.rows" :key="r.n" :class="{ paid: r.paid, current: loan.next?.n === r.n }">
-                                <td>{{ r.n }}</td><td>{{ r.date }}</td><td class="num">{{ formatMoney(r.payment) }}</td><td class="num">{{ formatMoney(r.capital) }}</td>
+                                <td>{{ r.n }}</td><td>{{ formatDate(r.date, false) }}</td><td class="num">{{ formatMoney(r.payment) }}</td><td class="num">{{ formatMoney(r.capital) }}</td>
                                 <td class="num">{{ formatMoney(r.interest) }}</td><td class="num">{{ formatMoney(r.balance) }}</td>
                             </tr>
                         </tbody>
@@ -84,7 +84,7 @@
                     <small v-if="valuation.gain_percent !== null" class="muted">{{ valuation.gain_percent }} % sobre lo aportado</small>
                 </div>
                 <div v-if="valuation.projection">
-                    <span class="muted">Al vencimiento ({{ valuation.projection.date }})</span>
+                    <span class="muted">Al vencimiento ({{ formatDate(valuation.projection.date, false) }})</span>
                     <strong class="amount">{{ formatMoney(valuation.projection.value) }}</strong>
                     <small class="muted">estimado con la tasa del {{ account.rate_ea }} % EA</small>
                 </div>
@@ -98,7 +98,7 @@
             <p v-if="valError" class="error">{{ valError }}</p>
             <ul v-if="valuation?.items.length" class="vals">
                 <li v-for="v in valuation.items" :key="v.id">
-                    <span class="muted">{{ v.date }}</span><span class="amount">{{ formatMoney(v.value) }}</span>
+                    <span class="muted">{{ formatDate(v.date) }}</span><span class="amount">{{ formatMoney(v.value) }}</span>
                     <button class="link" @click="removeValuation(v)">Quitar</button>
                 </li>
             </ul>
@@ -124,7 +124,7 @@ import ProgressBar from '../../components/ProgressBar.vue';
 import LineChart from '../../components/charts/LineChart.vue';
 import TransactionTable from '../../components/TransactionTable.vue';
 import { api } from '../../api.js';
-import { daysUntil, monthShort, today } from '../../dates.js';
+import { daysUntil, formatDate, monthShort, today } from '../../dates.js';
 import { formatMoney } from '../../money.js';
 import { ACCOUNT_TYPE, finance } from '../../store.js';
 
@@ -215,7 +215,7 @@ const addValuation = () =>
     });
 const removeValuation = v =>
     valGuard(async () => {
-        if (!(await ask({ title: 'Quitar valorización', message: `¿Quitar la valorización del ${v.date}?`, action: 'Quitar' }))) return;
+        if (!(await ask({ title: 'Quitar valorización', message: `¿Quitar la valorización del ${formatDate(v.date, false)}?`, action: 'Quitar' }))) return;
         await api.deleteValuation(v.id);
         await finance.changed(['accounts', 'goals']);
         toast('Valorización quitada');
@@ -225,7 +225,7 @@ const late = computed(() => !!card.value?.payment_date && card.value.due_amount 
 const dueText = computed(() => {
     const d = daysUntil(card.value.payment_date);
     const when = d === 0 ? 'vence hoy' : d > 0 ? `vence en ${d} ${d === 1 ? 'día' : 'días'}` : `vencido hace ${-d} ${d === -1 ? 'día' : 'días'}`;
-    return `${card.value.payment_date} (${when})`;
+    return `${formatDate(card.value.payment_date, false)} (${when})`;
 });
 </script>
 

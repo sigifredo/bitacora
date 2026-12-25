@@ -36,7 +36,7 @@
 import { ref } from 'vue';
 import GoalForm from '../../components/GoalForm.vue';
 import ProgressBar from '../../components/ProgressBar.vue';
-import { today } from '../../dates.js';
+import { formatDate, today } from '../../dates.js';
 import { formatMoney } from '../../money.js';
 import { finance } from '../../store.js';
 
@@ -46,9 +46,9 @@ const isLate = g => g.remaining > 0 && !!g.target_date && g.target_date < today(
 function paceText(g) {
     if (g.remaining === 0) return 'Meta cumplida';
     if (!g.target_date) return `Faltan ${formatMoney(g.remaining)}`;
-    if (isLate(g)) return `Venció el ${g.target_date}; faltan ${formatMoney(g.remaining)}`;
+    if (isLate(g)) return `Venció el ${formatDate(g.target_date, false)}; faltan ${formatMoney(g.remaining)}`;
     const months = g.months_left;
-    return `Faltan ${formatMoney(g.remaining)}: ${formatMoney(g.monthly_needed)} al mes durante ${months} ${months === 1 ? 'mes' : 'meses'} (hasta el ${g.target_date})`;
+    return `Faltan ${formatMoney(g.remaining)}: ${formatMoney(g.monthly_needed)} al mes durante ${months} ${months === 1 ? 'mes' : 'meses'} (hasta el ${formatDate(g.target_date, false)})`;
 }
 </script>
 

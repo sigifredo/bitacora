@@ -14,21 +14,13 @@
                 </h1>
                 <p v-if="project.description" class="muted pre">{{ project.description }}</p>
                 <p class="muted">
-                    <span v-if="project.start_date">Inicio {{ project.start_date }} · </span>
-                    <span v-if="project.due_date">Límite {{ project.due_date }} · </span>
+                    <span v-if="project.start_date">Inicio {{ formatDate(project.start_date, false) }} · </span>
+                    <span v-if="project.due_date">Límite {{ formatDate(project.due_date, false) }} · </span>
                     {{ project.total_done_count }}/{{ project.total_task_count }} tareas ({{ pct }} %)
-                    <span v-if="children.length">· propias {{ project.done_count }}/{{ project.task_count }}</span>
-                </p>
-                <p v-if="costs && costs.count" class="muted">
-                    Finanzas: <router-link :to="{ query: { view: 'finance' } }">{{ costs.count }} {{ costs.count === 1 ? 'movimiento' : 'movimientos' }}</router-link>
-                    · gastos {{ formatMoney(costs.expense) }}<template v-if="costs.income"> · ingresos {{ formatMoney(costs.income) }}</template>
-                    <template v-if="children.length"> (con subproyectos)</template>
                 </p>
             </div>
             <div class="actions">
-                <button @click="creatingChild = true">+ Subproyecto</button>
-                <button @click="editing = true">Editar</button>
-                <button class="danger" @click="removeProject">Eliminar</button>
+                <ActionMenu label="⋯" aria-label="Acciones del proyecto" align="end" :items="projectActions" />
             </div>
         </header>
 
@@ -42,20 +34,20 @@
         <div class="tabs">
             <button :class="{ active: view === 'board' }" @click="setView('board')">Tablero</button>
             <button :class="{ active: view === 'table' }" @click="setView('table')">Tabla</button>
-            <button :class="{ active: view === 'phases' }" @click="setView('phases')">Fases</button>
             <button :class="{ active: view === 'finance' }" @click="setView('finance')">Finanzas</button>
             <span class="spacer" />
             <label v-if="view === 'table' && children.length" class="inline"> <input type="checkbox" v-model="includeChildren" /> Incluir subproyectos </label>
             <button v-if="view !== 'phases' && view !== 'finance'" class="primary" @click="taskModal = {}">+ Tarea</button>
         </div>
 
+        <h2 v-if="view === 'phases'">Configurar fases</h2>
         <BoardView v-if="view === 'board'" :phases="phases" :tasks="tasks" @open="openTask" @add="f => (taskModal = { phaseId: f })" @move="moveTask" />
         <TableView v-else-if="view === 'table'" :phases="phases" :tasks="tasks" :show-project="includeChildren" @open="openTask" />
         <PhasesSettings v-else-if="view === 'phases'" :project-id="pid" :phases="phases" :tasks="tasks" @changed="reloadAll" />
         <ProjectFinance v-else :project-id="pid" :with-children="children.length > 0" />
 
         <TaskModal v-if="taskModal" :task="taskModal.task" :phase-id="taskModal.phaseId" :phases="phases" :project-id="pid" @close="taskModal = null" @saved="reloadTasks" @deleted="reloadTasks" />
-        <ProjectForm v-if="editing" :project="project" @close="editing = false" @saved="saved" />
+        <ProjectForm v-if="editing" :project="project" @close="editing = false" @saved="saved" @delete="removeProject" />
         <ProjectForm v-if="creatingChild" :parent-id="pid" @close="creatingChild = false" @saved="childCreated" />
     </template>
 </template>
@@ -64,11 +56,12 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api.js';
-import { formatMoney } from '../money.js';
+import { formatDate } from '../dates.js';
 import { STATUS, finance, store, taskForm } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
 import { choose } from '../composables/useConfirm.js';
 import { toast } from '../composables/useToast.js';
+import ActionMenu from '../components/ActionMenu.vue';
 import BoardView from '../components/BoardView.vue';
 import TableView from '../components/TableView.vue';
 import ProjectFinance from '../components/ProjectFinance.vue';
@@ -83,7 +76,6 @@ const router = useRouter();
 const phases = ref([]);
 const tasks = ref([]);
 const loaded = ref(false);
-const costs = ref(null); // lo que el usuario ha registrado en finanzas contra este proyecto (y sus subproyectos)
 const includeChildren = ref(false);
 const taskModal = ref(null); // { task?, phaseId? }
 const editing = ref(false);
@@ -94,7 +86,11 @@ const { error: actionError, guard } = useGuard();
 const pid = computed(() => Number(props.id));
 const project = computed(() => store.byId(pid.value));
 const children = computed(() => store.children(pid.value));
-const view = computed(() => (['board', 'table', 'phases', 'finance'].includes(route.query.view) ? route.query.view : 'board'));
+// La última vista elegida (tablero, tabla o finanzas) se recuerda; «Configurar fases» es una visita puntual.
+const LAST_VIEW = 'bitacora.project.view';
+const TABS = ['board', 'table', 'finance'];
+const remembered = TABS.includes(localStorage.getItem(LAST_VIEW)) ? localStorage.getItem(LAST_VIEW) : 'board';
+const view = computed(() => ([...TABS, 'phases'].includes(route.query.view) ? route.query.view : remembered));
 const crumbs = computed(() => store.path(pid.value).slice(0, -1));
 const pct = computed(() => (project.value?.total_task_count ? Math.round((project.value.total_done_count / project.value.total_task_count) * 100) : 0));
 
@@ -105,8 +101,15 @@ function openTask(t) {
 }
 
 function setView(v) {
+    if (TABS.includes(v)) localStorage.setItem(LAST_VIEW, v);
     router.replace({ query: { view: v } });
 }
+
+const projectActions = [
+    { label: 'Editar proyecto', action: () => (editing.value = true) },
+    { label: 'Nuevo subproyecto', action: () => (creatingChild.value = true) },
+    { label: 'Configurar fases', action: () => setView('phases') },
+];
 
 /**
  * Pide datos y aplica solo la respuesta de la última petición de ese tipo: si otra salió después (alternar
@@ -235,8 +238,6 @@ const childCreated = p =>
 
 watch([includeChildren, view, () => taskForm.version], () => guard(loadTasks));
 onMounted(load);
-// No es esencial para la vista: si falla, simplemente no se muestra la línea de finanzas.
-watch([pid, () => finance.version], () => api.projectCosts(pid.value).then(r => (costs.value = r)).catch(() => {}), { immediate: true });
 </script>
 
 <style scoped lang="scss">

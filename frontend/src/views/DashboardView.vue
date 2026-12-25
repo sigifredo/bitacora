@@ -48,7 +48,7 @@
                         <span class="muted">Ingresos</span>
                         <strong class="amount pos">{{ flow ? formatMoney(flow.income) : '—' }}</strong>
                     </router-link>
-                    <router-link to="/finanzas/movimientos">
+                    <router-link to="/finanzas/movimientos?periodo=mes">
                         <span class="muted">Gastos</span>
                         <strong class="amount">{{ flow ? formatMoney(flow.expense) : '—' }}</strong>
                     </router-link>

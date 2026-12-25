@@ -2,7 +2,7 @@
     <Modal :title="`Pagar la cuota ${next.n} de ${total}`" @close="$emit('close')">
         <form @submit.prevent="save">
             <p class="muted">
-                Según la tabla, vence el {{ next.date }}: capital {{ formatMoney(next.capital) }} e intereses {{ formatMoney(next.interest) }}. Si tu banco cobró otra cifra, corrígela abajo.
+                Según la tabla, vence el {{ formatDate(next.date, false) }}: capital {{ formatMoney(next.capital) }} e intereses {{ formatMoney(next.interest) }}. Si tu banco cobró otra cifra, corrígela abajo.
                 Se registra una transferencia por el capital hacia «{{ account.name }}» y un gasto por los intereses.
             </p>
             <div class="row">
@@ -34,7 +34,7 @@ import { computed, reactive, ref } from 'vue';
 import Modal from './Modal.vue';
 import MoneyInput from './MoneyInput.vue';
 import { api } from '../api.js';
-import { today } from '../dates.js';
+import { formatDate, today } from '../dates.js';
 import { formatMoney } from '../money.js';
 import { finance } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';

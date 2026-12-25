@@ -7,6 +7,10 @@
                 </label>
             </div>
             <div class="row">
+                <label>Importe<MoneyInput v-model="form.amount" required autofocus /></label>
+                <label>Fecha<input v-model="form.date" type="date" required /></label>
+            </div>
+            <div class="row">
                 <label
                     >{{ isTransfer ? 'Desde la cuenta' : 'Cuenta' }}
                     <select v-model="form.account_id" required>
@@ -31,33 +35,32 @@
                     </select>
                 </label>
             </div>
-            <div class="row">
-                <label>Importe<MoneyInput v-model="form.amount" required autofocus /></label>
-                <label>Fecha<input v-model="form.date" type="date" required /></label>
-            </div>
-            <label v-if="!isTransfer && goals.length"
-                >Meta de ahorro (opcional)
-                <select v-model="form.goal_id">
-                    <option :value="null">(ninguna)</option>
-                    <option v-for="g in goals" :key="g.id" :value="g.id">{{ g.name }}</option>
-                </select>
-            </label>
             <label v-if="!isTransfer">Concepto<input v-model="form.payee" maxlength="160" placeholder="Mercado, arriendo, salario…" /></label>
-            <label>Nota<input v-model="form.note" maxlength="500" /></label>
-            <label
-                >Proyecto (opcional)
-                <select v-model="form.project_id">
-                    <option :value="null">(ninguno)</option>
-                    <option v-for="p in store.projects" :key="p.id" :value="p.id">
-                        {{
-                            store
-                                .path(p.id)
-                                .map(x => x.name)
-                                .join(' / ')
-                        }}
-                    </option>
-                </select>
-            </label>
+            <details class="more" :open="showDetails" @toggle="showDetails = $event.target.open">
+                <summary>Más detalles</summary>
+                <label v-if="!isTransfer && goals.length"
+                    >Meta de ahorro (opcional)
+                    <select v-model="form.goal_id">
+                        <option :value="null">(ninguna)</option>
+                        <option v-for="g in goals" :key="g.id" :value="g.id">{{ g.name }}</option>
+                    </select>
+                </label>
+                <label>Nota<input v-model="form.note" maxlength="500" /></label>
+                <label
+                    >Proyecto (opcional)
+                    <select v-model="form.project_id">
+                        <option :value="null">(ninguno)</option>
+                        <option v-for="p in store.projects" :key="p.id" :value="p.id">
+                            {{
+                                store
+                                    .path(p.id)
+                                    .map(x => x.name)
+                                    .join(' / ')
+                            }}
+                        </option>
+                    </select>
+                </label>
+            </details>
             <p v-if="error" class="error">{{ error }}</p>
             <footer>
                 <button v-if="transaction" type="button" class="danger" @click="remove">Eliminar</button>
@@ -113,6 +116,8 @@ function initial() {
     };
 }
 const form = reactive(initial());
+// Nota, meta y proyecto van plegados, salvo que ya traigan algo.
+const showDetails = ref(!!(form.note || form.goal_id || form.project_id));
 const { error, guard } = useGuard();
 const busy = ref(false);
 const modal = ref(null);
@@ -205,6 +210,21 @@ const remove = () =>
             outline: 2px solid var(--accent);
             outline-offset: 2px;
         }
+    }
+}
+
+.more {
+    margin-bottom: 10px;
+
+    summary {
+        cursor: pointer;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 4px 0;
+    }
+    &[open] summary {
+        margin-bottom: 8px;
     }
 }
 </style>
