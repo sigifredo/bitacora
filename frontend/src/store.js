@@ -13,6 +13,10 @@ export const store = reactive({
     byId(id) {
         return projectsById.value.get(Number(id));
     },
+    /** Activo él y todos sus ancestros: un subproyecto de uno en pausa también está en pausa. */
+    isActive(id) {
+        return this.path(id).every(p => p.status === 'active');
+    },
     /** Cadena de ancestros desde la raíz hasta el proyecto (incluido). */
     path(id) {
         const out = [];
@@ -47,10 +51,10 @@ export const finance = reactive({
     recurring: [],
     goals: [],
     version: 0,
-    /** Formulario global de movimiento: `null` cerrado; `{ accountId, projectId }` abierto (con la cuenta y el proyecto sugeridos, si hay). */
+    /** Formulario global de movimiento: `null` cerrado; `{ accountId, projectId, preset }` abierto (cuenta y proyecto sugeridos, y `preset` = `{ type, toAccountId, amount }` para traerlo ya relleno). */
     composer: null,
-    compose(accountId = null, projectId = null) {
-        this.composer = { accountId, projectId };
+    compose(accountId = null, projectId = null, preset = null) {
+        this.composer = { accountId, projectId, preset };
     },
     /** Recarga solo las partes pedidas (por defecto, todas) y las aplica juntas. */
     async refresh(parts = Object.keys(FINANCE_LOADERS)) {
@@ -93,7 +97,10 @@ export const finance = reactive({
     },
 });
 
-/** Formulario global de tarea nueva; `version` sube con cada tarea creada así, para que las vistas abiertas se recarguen. */
+/**
+ * Formulario global de tarea nueva. `version` sube con cada cambio de tareas hecho fuera de la vista que las muestra
+ * (crear desde «+ Nuevo», completar, deshacer), para que las vistas abiertas se recarguen.
+ */
 export const taskForm = reactive({
     composer: null, // null cerrado; { projectId } abierto, con el proyecto sugerido si lo hay
     version: 0,
@@ -108,6 +115,10 @@ export const auth = reactive({
     users: [],
     get isAdmin() {
         return this.user?.role === 'admin';
+    },
+    /** Con un solo usuario activo, todo lo relativo a responsables se oculta. */
+    get multiuser() {
+        return this.users.filter(u => u.is_active).length > 1;
     },
     async init() {
         try {

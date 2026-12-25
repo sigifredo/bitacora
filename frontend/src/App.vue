@@ -42,7 +42,7 @@
         <ProjectForm v-if="creating" @close="creating = false" @saved="created" />
         <PasswordForm v-if="changingPassword" @close="changingPassword = false" />
         <TaskModal v-if="taskForm.composer" :project-id="taskForm.composer.projectId" @close="taskForm.composer = null" @saved="taskCreated" />
-        <TransactionModal v-if="finance.composer" :account-id="finance.composer.accountId" :project-id="finance.composer.projectId" @close="finance.composer = null" />
+        <TransactionModal v-if="finance.composer" :account-id="finance.composer.accountId" :project-id="finance.composer.projectId" :preset="finance.composer.preset" @close="finance.composer = null" />
         <ConfirmDialog />
         <ToastHost />
     </template>

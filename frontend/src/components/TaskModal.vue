@@ -38,7 +38,7 @@
                 </label>
             </div>
             <div class="row">
-                <label
+                <label v-if="auth.multiuser"
                     >Responsable
                     <select v-model="form.assignee_id">
                         <option :value="null">(sin asignar)</option>

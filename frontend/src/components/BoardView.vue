@@ -28,7 +28,7 @@
                         <footer>
                             <span class="badge" :class="`prio-${t.priority}`">{{ PRIORITY[t.priority] }}</span>
                             <span v-if="t.checklist.length" class="due" title="Checklist">☑ {{ t.checklist.filter(i => i.done).length }}/{{ t.checklist.length }}</span>
-                            <span v-if="t.assignee_name" class="avatar" :title="`${t.assignee_name} (${t.assignee_full_name})`">{{ t.assignee_name.slice(0, 2) }}</span>
+                            <span v-if="auth.multiuser && t.assignee_name" class="avatar" :title="`${t.assignee_name} (${t.assignee_full_name})`">{{ t.assignee_name.slice(0, 2) }}</span>
                             <span v-if="t.due_date" class="due" :class="{ late: overdue(t) }">{{ t.due_date }}</span>
                         </footer>
                         <!-- Alternativa al arrastre (pantallas táctiles y teclado): mover a la fase contigua. -->
@@ -47,7 +47,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { isOverdue as overdue } from '../dates.js';
-import { PRIORITY } from '../store.js';
+import { PRIORITY, auth } from '../store.js';
 
 const props = defineProps({ phases: Array, tasks: Array });
 const emit = defineEmits(['open', 'add', 'move']);

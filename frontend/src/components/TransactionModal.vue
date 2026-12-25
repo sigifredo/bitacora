@@ -81,7 +81,7 @@ import { useGuard } from '../composables/useGuard.js';
 import { ask } from '../composables/useConfirm.js';
 import { toast } from '../composables/useToast.js';
 
-const props = defineProps({ transaction: Object, accountId: { type: Number, default: null }, projectId: { type: Number, default: null } });
+const props = defineProps({ transaction: Object, accountId: { type: Number, default: null }, projectId: { type: Number, default: null }, preset: { type: Object, default: null } });
 const emit = defineEmits(['close', 'saved', 'deleted']);
 
 const LAST_ACCOUNT = 'bitacora.finance.account';
@@ -91,9 +91,12 @@ const accounts = computed(() => finance.accounts.filter(a => !a.is_archived || a
 function initial() {
     const t = props.transaction;
     if (!t) {
+        const p = props.preset ?? {};
+        // Al pagar algo (transferencia con destino) el dinero sale de efectivo o bancos, no de otra deuda ni inversión.
+        const sources = p.toAccountId ? finance.activeAccounts.filter(a => !['credit_card', 'loan', 'investment'].includes(a.type)) : finance.activeAccounts;
         const remembered = Number(localStorage.getItem(LAST_ACCOUNT));
-        const first = props.accountId ?? (finance.account(remembered)?.is_archived === 0 ? remembered : null) ?? finance.activeAccounts[0]?.id ?? null;
-        return { type: 'expense', account_id: first, to_account_id: null, amount: null, date: today(), category_id: null, payee: '', note: '', project_id: props.projectId, goal_id: null };
+        const first = props.accountId ?? (sources.find(a => a.id === remembered) ?? sources[0])?.id ?? null;
+        return { type: p.type ?? 'expense', account_id: first, to_account_id: p.toAccountId ?? null, amount: p.amount ?? null, date: today(), category_id: null, payee: '', note: '', project_id: props.projectId, goal_id: null };
     }
     const isIn = t.type === 'transfer' && t.amount > 0;
     return {
