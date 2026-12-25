@@ -13,7 +13,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 - Avisos al guardar, registrar y eliminar, y diálogos de confirmación propios.
 - En Movimientos, periodos rápidos (este mes, mes pasado, todo, entre fechas) y neto junto a ingresos y gastos.
 - En Reportes, el gasto por categoría se puede ver como gráfico de torta.
-- Categorías de gasto predeterminadas nuevas: «Alimentación» (con «Mercado» y «Restaurantes y domicilios» dentro), «Hogar», «Equipos y materiales», «Ropa y cuidado personal» y «Regalos y familia». Solo se crean a quien todavía no tiene categorías; las cuentas existentes conservan las suyas.
+- Categorías de gasto predeterminadas nuevas: «Alimentación» (con «Mercado», «Restaurantes y domicilios» y «Mecato» dentro), «Hogar», «Equipos y materiales», «Ropa y cuidado personal» y «Regalos y familia». Solo se crean a quien todavía no tiene categorías; las cuentas existentes conservan las suyas.
 
 ### Cambiado
 

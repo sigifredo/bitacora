@@ -14,6 +14,7 @@ final class Finance
         ['Vivienda', 'expense', '#8a7e68'], ['Servicios', 'expense', '#b08a2e'], ['Hogar', 'expense', '#5384a8'],
         ['Alimentación', 'expense', '#5b8a4a'],
         ['Mercado', 'expense', '#5b8a4a', 'Alimentación'], ['Restaurantes y domicilios', 'expense', '#8a8f2e', 'Alimentación'],
+        ['Mecato', 'expense', '#b9722f', 'Alimentación'],
         ['Transporte', 'expense', '#3f78a8'], ['Salud', 'expense', '#c2371b'], ['Educación', 'expense', '#6a5aa8'],
         ['Equipos y materiales', 'expense', '#5566c0'], ['Ropa y cuidado personal', 'expense', '#ad68a2'],
         ['Regalos y familia', 'expense', '#c95d6f'],

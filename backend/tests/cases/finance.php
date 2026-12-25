@@ -29,6 +29,7 @@ return [
         Suite::true($food !== null, 'existe Alimentación');
         Suite::same($food, $byName['Mercado']['parent_id'] ?? null, 'Mercado dentro de Alimentación');
         Suite::same($food, $byName['Restaurantes y domicilios']['parent_id'] ?? null, 'Restaurantes dentro de Alimentación');
+        Suite::same($food, $byName['Mecato']['parent_id'] ?? null, 'Mecato dentro de Alimentación');
         foreach (['Hogar', 'Equipos y materiales', 'Ropa y cuidado personal', 'Regalos y familia', 'Intereses'] as $name) {
             Suite::true(array_key_exists($name, $byName) && $byName[$name]['parent_id'] === null, "$name en el primer nivel");
         }
