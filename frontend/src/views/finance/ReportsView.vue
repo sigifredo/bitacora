@@ -37,19 +37,12 @@
         </ChartCard>
 
         <ChartCard title="Gasto por categoría" :subtitle="categories ? `Total ${formatMoney(categories.total)}` : ''">
-            <BarList v-if="categories && categoryItems.length" :items="categoryItems" color="var(--chart-expense)" :format="formatMoney" />
-            <p v-else-if="categories" class="muted">No hay gastos en este periodo.</p>
-            <template #table>
-                <table>
-                    <thead><tr><th>Categoría</th><th class="num">Gastado</th></tr></thead>
-                    <tbody>
-                        <template v-for="c in categoryItems" :key="c.key">
-                            <tr><td>{{ c.name }}</td><td class="num">{{ formatMoney(c.value) }}</td></tr>
-                            <tr v-for="s in c.children" :key="s.key"><td class="muted">— {{ s.name }}</td><td class="num muted">{{ formatMoney(s.value) }}</td></tr>
-                        </template>
-                    </tbody>
-                </table>
-            </template>
+            <div class="views" role="group" aria-label="Tipo de gráfico">
+                <button v-for="v in CATEGORY_VIEWS" :key="v.key" type="button" :class="{ on: categoryView === v.key }" :aria-pressed="categoryView === v.key" @click="setCategoryView(v.key)">{{ v.label }}</button>
+            </div>
+            <p v-if="categories && !categoryItems.length" class="muted">No hay gastos en este periodo.</p>
+            <PieChart v-else-if="categories && categoryView === 'pie'" :items="categoryItems" :format="formatMoney" label="Reparto del gasto por categoría" />
+            <BarList v-else-if="categories" :items="categoryItems" color="var(--chart-expense)" :format="formatMoney" />
         </ChartCard>
     </div>
 </template>
@@ -60,6 +53,7 @@ import BarList from '../../components/charts/BarList.vue';
 import ChartCard from '../../components/charts/ChartCard.vue';
 import ColumnChart from '../../components/charts/ColumnChart.vue';
 import LineChart from '../../components/charts/LineChart.vue';
+import PieChart from '../../components/charts/PieChart.vue';
 import { api } from '../../api.js';
 import { currentMonth, monthLabel, monthShort, shiftMonth } from '../../dates.js';
 import { formatMoney } from '../../money.js';
@@ -72,6 +66,17 @@ const PRESETS = [
     { months: 12, label: '12 meses' },
     { months: 24, label: '24 meses' },
 ];
+const CATEGORY_VIEWS = [
+    { key: 'bars', label: 'Gráfico de barras' },
+    { key: 'pie', label: 'Gráfico de torta' },
+];
+// Se recuerda el gráfico elegido.
+const VIEW_KEY = 'bitacora.reports.categories';
+const categoryView = ref(localStorage.getItem(VIEW_KEY) === 'pie' ? 'pie' : 'bars');
+function setCategoryView(key) {
+    categoryView.value = key;
+    localStorage.setItem(VIEW_KEY, key);
+}
 const months = ref(12);
 const to = computed(() => currentMonth());
 const from = computed(() => shiftMonth(to.value, 1 - months.value));
@@ -106,10 +111,10 @@ const sum = key => cashflow.value.months.reduce((s, m) => s + m[key], 0);
 const worthPoints = computed(() => networth.value.months.map(m => ({ label: monthShort(m.month, withYear.value), value: m.value })));
 const categoryItems = computed(() => {
     const items = categories.value.items.map(c => ({
-        key: c.category_id, name: c.name, value: c.spent,
+        key: c.category_id, name: c.name, value: c.spent, color: c.color,
         children: [...(c.own && c.children.length ? [{ key: `own-${c.category_id}`, name: `${c.name} (general)`, value: c.own }] : []), ...c.children.map(s => ({ key: s.category_id, name: s.name, value: s.spent }))],
     }));
-    if (categories.value.uncategorized) items.push({ key: 'none', name: 'Sin categoría', value: categories.value.uncategorized, children: [] });
+    if (categories.value.uncategorized) items.push({ key: 'none', name: 'Sin categoría', value: categories.value.uncategorized, color: 'var(--line-strong)', children: [] });
     return items.sort((a, b) => b.value - a.value);
 });
 </script>
@@ -148,6 +153,22 @@ const categoryItems = computed(() => {
 @media (max-width: $breakpoint-drawer) {
     .charts {
         grid-template-columns: 1fr;
+    }
+}
+.views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: var(--s-3);
+
+    button {
+        padding: 3px 8px;
+        font-size: 12px;
+
+        &.on {
+            border-color: var(--accent);
+            font-weight: 600;
+        }
     }
 }
 </style>
