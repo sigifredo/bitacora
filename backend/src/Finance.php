@@ -6,10 +6,17 @@ final class Finance
 {
     private const TABLES = ['fi_accounts', 'fi_categories', 'fi_transactions', 'fi_goals', 'fi_recurring', 'fi_valuations'];
 
-    /** Categorías predeterminadas que se siembran la primera vez que un usuario entra a finanzas: [nombre, tipo, color]. */
+    /**
+     * Categorías predeterminadas que se siembran la primera vez que un usuario entra a finanzas: [nombre, tipo, color, padre].
+     * El padre va antes que sus hijas. «Intereses» queda en el primer nivel: el pago de cuotas la busca ahí por su nombre.
+     */
     private const DEFAULT_CATEGORIES = [
-        ['Vivienda', 'expense', '#8a7e68'], ['Servicios', 'expense', '#b08a2e'], ['Mercado', 'expense', '#5b8a4a'],
+        ['Vivienda', 'expense', '#8a7e68'], ['Servicios', 'expense', '#b08a2e'], ['Hogar', 'expense', '#5384a8'],
+        ['Alimentación', 'expense', '#5b8a4a'],
+        ['Mercado', 'expense', '#5b8a4a', 'Alimentación'], ['Restaurantes y domicilios', 'expense', '#8a8f2e', 'Alimentación'],
         ['Transporte', 'expense', '#3f78a8'], ['Salud', 'expense', '#c2371b'], ['Educación', 'expense', '#6a5aa8'],
+        ['Equipos y materiales', 'expense', '#5566c0'], ['Ropa y cuidado personal', 'expense', '#ad68a2'],
+        ['Regalos y familia', 'expense', '#c95d6f'],
         ['Entretenimiento', 'expense', '#a8517a'], ['Viajes', 'expense', '#c2783b'], ['Suscripciones', 'expense', '#2f8f8a'],
         ['Impuestos y GMF', 'expense', '#7a6f60'], ['Intereses', 'expense', '#9b5a3c'],
         ['Salario', 'income', '#3f8a5a'], ['Honorarios', 'income', '#4a8a7a'], ['Pasantía', 'income', '#8a5a8a'], ['Rendimientos', 'income', '#5a7aa8'],
@@ -92,11 +99,14 @@ final class Finance
                 return;
             }
             $position = ['expense' => 0, 'income' => 0];
-            foreach (self::DEFAULT_CATEGORIES as [$name, $kind, $color]) {
+            $ids = [];
+            foreach (self::DEFAULT_CATEGORIES as $category) {
+                [$name, $kind, $color] = $category;
                 Db::run(
-                    'INSERT INTO fi_categories (user_id, name, kind, color, position) VALUES (?, ?, ?, ?, ?)',
-                    [$uid, $name, $kind, $color, $position[$kind]++]
+                    'INSERT INTO fi_categories (user_id, parent_id, name, kind, color, position) VALUES (?, ?, ?, ?, ?, ?)',
+                    [$uid, isset($category[3]) ? $ids[$category[3]] : null, $name, $kind, $color, $position[$kind]++]
                 );
+                $ids[$name] = Db::insertId();
             }
         });
     }

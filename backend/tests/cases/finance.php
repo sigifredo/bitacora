@@ -23,6 +23,16 @@ return [
         Suite::same('expense', $kinds['Viajes'] ?? null, 'Viajes es de gasto');
         Suite::same('income', $kinds['Pasantía'] ?? null, 'Pasantía es de ingreso');
     },
+    'finanzas: las categorías predeterminadas traen Alimentación con sus subcategorías e Intereses en el primer nivel' => function () {
+        $byName = array_column(Suite::member()->get('/api/finance/categories')['body'], null, 'name');
+        $food = $byName['Alimentación']['id'] ?? null;
+        Suite::true($food !== null, 'existe Alimentación');
+        Suite::same($food, $byName['Mercado']['parent_id'] ?? null, 'Mercado dentro de Alimentación');
+        Suite::same($food, $byName['Restaurantes y domicilios']['parent_id'] ?? null, 'Restaurantes dentro de Alimentación');
+        foreach (['Hogar', 'Equipos y materiales', 'Ropa y cuidado personal', 'Regalos y familia', 'Intereses'] as $name) {
+            Suite::true(array_key_exists($name, $byName) && $byName[$name]['parent_id'] === null, "$name en el primer nivel");
+        }
+    },
     'finanzas: los datos son privados por usuario, también para el administrador' => function () {
         $admin = Suite::client();
         $m = Suite::member();
