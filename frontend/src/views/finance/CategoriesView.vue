@@ -62,6 +62,8 @@ import Modal from '../../components/Modal.vue';
 import { api } from '../../api.js';
 import { finance } from '../../store.js';
 import { useGuard } from '../../composables/useGuard.js';
+import { ask } from '../../composables/useConfirm.js';
+import { toast } from '../../composables/useToast.js';
 
 const kinds = [
     { kind: 'expense', label: 'Gastos' },
@@ -88,14 +90,16 @@ const save = () =>
         if (editing.value.id) await api.updateFinanceCategory(editing.value.id, body);
         else await api.createFinanceCategory({ ...body, kind: form.kind });
         await finance.changed(['categories', 'recurring']);
+        toast(editing.value.id ? 'Categoría guardada' : 'Categoría creada');
         editing.value = null;
     });
 
 const remove = () =>
     formGuard(async () => {
-        if (!confirm(`¿Eliminar «${editing.value.name}»? Sus movimientos quedan sin categoría y se eliminan sus subcategorías.`)) return;
+        if (!(await ask({ title: 'Eliminar categoría', message: `¿Eliminar «${editing.value.name}»? Sus movimientos quedan sin categoría y se eliminan sus subcategorías.` }))) return;
         await api.deleteFinanceCategory(editing.value.id);
         await finance.changed(['categories', 'recurring']);
+        toast('Categoría eliminada');
         editing.value = null;
     });
 </script>

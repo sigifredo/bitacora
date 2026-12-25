@@ -1,5 +1,5 @@
 <template>
-    <Modal :title="task ? 'Editar tarea' : 'Nueva tarea'" @close="$emit('close')">
+    <Modal ref="modal" :title="task ? 'Editar tarea' : 'Nueva tarea'" @close="$emit('close')">
         <form @submit.prevent="save">
             <label>Título<input v-model="form.title" required maxlength="250" autofocus /></label>
             <label>Descripción<textarea v-model="form.description" rows="5" /></label>
@@ -10,7 +10,7 @@
                 <div v-for="(item, i) in form.checklist" :key="i" class="check-item">
                     <input type="checkbox" v-model="item.done" aria-label="Completado" />
                     <input v-model="item.text" maxlength="250" aria-label="Texto del elemento" :class="{ done: item.done }" />
-                    <button type="button" class="icon" aria-label="Quitar elemento" title="Quitar" @click="form.checklist.splice(i, 1)">×</button>
+                    <button type="button" class="icon" aria-label="Quitar elemento" title="Quitar" @click="removeItem(i)">×</button>
                 </div>
                 <div class="check-item">
                     <input v-model="newItem" maxlength="250" placeholder="Nuevo elemento…" aria-label="Nuevo elemento del checklist" @keydown.enter.prevent="addItem" />
@@ -58,6 +58,8 @@ import Modal from './Modal.vue';
 import { api } from '../api.js';
 import { PRIORITY, auth } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
+import { ask } from '../composables/useConfirm.js';
+import { toast } from '../composables/useToast.js';
 
 const props = defineProps({ task: Object, phases: Array, projectId: Number, phaseId: Number });
 const emit = defineEmits(['close', 'saved', 'deleted']);
@@ -76,6 +78,7 @@ const form = reactive(initialForm());
 watch(() => props.task, () => Object.assign(form, initialForm()));
 const { error, guard } = useGuard();
 const newItem = ref('');
+const modal = ref(null);
 
 function addItem() {
     const text = newItem.value.trim();
@@ -84,17 +87,24 @@ function addItem() {
     newItem.value = '';
 }
 
+function removeItem(i) {
+    form.checklist.splice(i, 1);
+    modal.value.markDirty();
+}
+
 const save = () =>
     guard(async () => {
         addItem();
         const saved = props.task ? await api.updateTask(props.task.id, form) : await api.createTask(props.projectId, form);
+        toast(props.task ? 'Tarea guardada' : 'Tarea creada');
         emit('saved', saved);
     });
 
 const remove = () =>
     guard(async () => {
-        if (!confirm('¿Eliminar esta tarea?')) return;
+        if (!(await ask({ title: 'Eliminar tarea', message: `¿Eliminar «${props.task.title}»? No se puede deshacer.` }))) return;
         await api.deleteTask(props.task.id);
+        toast('Tarea eliminada');
         emit('deleted');
     });
 </script>

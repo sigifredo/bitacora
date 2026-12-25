@@ -38,6 +38,7 @@ import { today } from '../dates.js';
 import { formatMoney } from '../money.js';
 import { finance } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
+import { toast } from '../composables/useToast.js';
 
 const props = defineProps({ account: { type: Object, required: true }, next: { type: Object, required: true }, total: { type: Number, required: true } });
 const emit = defineEmits(['close', 'saved']);
@@ -55,6 +56,7 @@ const save = () =>
         try {
             await api.payLoan(props.account.id, { from_account_id: form.from_account_id, date: form.date, capital: form.capital, interest: form.interest });
             await finance.changed(['accounts', 'goals']);
+            toast(`Cuota ${props.next.n} pagada`);
             emit('saved');
         } finally {
             busy.value = false;

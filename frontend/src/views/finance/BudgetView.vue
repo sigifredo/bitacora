@@ -73,6 +73,7 @@ import { currentMonth, monthLabel, shiftMonth } from '../../dates.js';
 import { formatMoney } from '../../money.js';
 import { finance } from '../../store.js';
 import { useGuard } from '../../composables/useGuard.js';
+import { toast } from '../../composables/useToast.js';
 
 const month = ref(currentMonth());
 const data = ref(null);
@@ -115,6 +116,7 @@ const save = (r, event) =>
         }
         if (amount === r.budget) return;
         show(await api.setBudget({ category_id: r.category_id, month: month.value, amount: raw === '' ? null : amount }));
+        toast(raw === '' ? `${r.name}: sin límite` : `${r.name}: límite guardado`);
     });
 
 const copyPrevious = () =>
@@ -122,6 +124,7 @@ const copyPrevious = () =>
         busy.value = true;
         try {
             show(await api.copyBudgets(shiftMonth(month.value, -1), month.value));
+            toast('Límites copiados del mes anterior');
         } finally {
             busy.value = false;
         }

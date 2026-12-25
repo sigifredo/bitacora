@@ -26,7 +26,7 @@
         <p v-if="error" class="error">{{ error }}</p>
     </div>
 
-    <Modal v-if="removing" :title="`Eliminar la fase «${removing.name}»`" @close="removing = null">
+    <Modal v-if="removing" :title="`Eliminar la fase «${removing.name}»`" :guard="false" @close="removing = null">
         <form @submit.prevent="confirmRemove">
             <template v-if="removing.count > 0">
                 <p>La fase tiene {{ removing.count }} {{ removing.count === 1 ? 'tarea' : 'tareas' }}. Se moverán a la fase que elijas.</p>
@@ -40,7 +40,7 @@
             <p v-else>Se eliminará la fase. No tiene tareas.</p>
             <footer>
                 <button type="button" @click="removing = null">Cancelar</button>
-                <button class="danger">Eliminar</button>
+                <button class="danger solid">Eliminar</button>
             </footer>
         </form>
     </Modal>
@@ -50,6 +50,7 @@
 import { reactive, ref, watch } from 'vue';
 import { api } from '../api.js';
 import { useGuard } from '../composables/useGuard.js';
+import { toast } from '../composables/useToast.js';
 import Modal from './Modal.vue';
 
 const props = defineProps({ projectId: Number, phases: Array, tasks: Array });
@@ -80,11 +81,16 @@ watch(
 
 const taskCount = id => props.tasks.filter(t => t.phase_id === id).length;
 
-const save = f => guard(() => api.updatePhase(f.id, { name: f.name, color: f.color, is_closed: f.is_closed }));
+const save = f =>
+    guard(async () => {
+        await api.updatePhase(f.id, { name: f.name, color: f.color, is_closed: f.is_closed });
+        toast('Fase guardada');
+    });
 
 const add = () =>
     guard(async () => {
         await api.createPhase(props.projectId, draft);
+        toast('Fase añadida');
         Object.assign(draft, { name: '', color: DEFAULT_COLOR, is_closed: false });
     });
 
@@ -97,7 +103,10 @@ function askRemove(f) {
 function confirmRemove() {
     const { id, count, moveTo } = removing.value;
     removing.value = null;
-    return guard(() => api.deletePhase(id, count > 0 ? moveTo : null));
+    return guard(async () => {
+        await api.deletePhase(id, count > 0 ? moveTo : null);
+        toast('Fase eliminada');
+    });
 }
 
 const reorder = (from, to) =>

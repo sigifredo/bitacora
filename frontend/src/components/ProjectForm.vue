@@ -40,6 +40,7 @@ import { computed, reactive, ref } from 'vue';
 import Modal from './Modal.vue';
 import { api } from '../api.js';
 import { STATUS, store } from '../store.js';
+import { toast } from '../composables/useToast.js';
 
 const props = defineProps({ project: Object, parentId: { type: Number, default: null } });
 const emit = defineEmits(['close', 'saved']);
@@ -72,6 +73,7 @@ async function save() {
     const data = { ...form, parent_id: form.parent_id || null };
     try {
         const saved = props.project ? await api.updateProject(props.project.id, data) : await api.createProject(data);
+        toast(props.project ? 'Proyecto guardado' : 'Proyecto creado');
         emit('saved', saved);
     } catch (e) {
         error.value = e.message;

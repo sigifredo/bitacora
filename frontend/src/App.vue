@@ -51,6 +51,8 @@
         <ProjectForm v-if="creating" @close="creating = false" @saved="created" />
         <PasswordForm v-if="changingPassword" @close="changingPassword = false" />
         <TransactionModal v-if="finance.composer" :account-id="finance.composer.accountId" :project-id="finance.composer.projectId" @close="finance.composer = null" />
+        <ConfirmDialog />
+        <ToastHost />
     </template>
     <router-view v-else />
 </template>
@@ -65,6 +67,8 @@ import ProjectTree from './components/ProjectTree.vue';
 import ProjectForm from './components/ProjectForm.vue';
 import PasswordForm from './components/PasswordForm.vue';
 import TransactionModal from './components/TransactionModal.vue';
+import ConfirmDialog from './components/ConfirmDialog.vue';
+import ToastHost from './components/ToastHost.vue';
 
 const router = useRouter();
 const route = useRoute();

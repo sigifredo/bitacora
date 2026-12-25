@@ -114,6 +114,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useGuard } from '../../composables/useGuard.js';
+import { ask } from '../../composables/useConfirm.js';
+import { toast } from '../../composables/useToast.js';
 import { useRouter } from 'vue-router';
 import AccountForm from '../../components/AccountForm.vue';
 import LoanPayment from '../../components/LoanPayment.vue';
@@ -206,15 +208,17 @@ const addValuation = () =>
             await api.setValuation(account.value.id, valDate.value, valValue.value);
             valValue.value = null;
             await finance.changed(['accounts', 'goals']);
+            toast('Valor registrado');
         } finally {
             valBusy.value = false;
         }
     });
 const removeValuation = v =>
     valGuard(async () => {
-        if (!confirm(`¿Quitar la valorización del ${v.date}?`)) return;
+        if (!(await ask({ title: 'Quitar valorización', message: `¿Quitar la valorización del ${v.date}?`, action: 'Quitar' }))) return;
         await api.deleteValuation(v.id);
         await finance.changed(['accounts', 'goals']);
+        toast('Valorización quitada');
     });
 
 const late = computed(() => !!card.value?.payment_date && card.value.due_amount > 0 && daysUntil(card.value.payment_date) < 0);

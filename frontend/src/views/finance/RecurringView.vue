@@ -16,7 +16,7 @@
                 </div>
                 <span class="amount" :class="{ pos: r.type === 'income' }">{{ r.type === 'expense' ? '−' : '' }}{{ formatMoney(r.amount) }}</span>
                 <div class="buttons">
-                    <button class="primary" :disabled="busy" @click="confirm(r)">Registrar</button>
+                    <button class="primary" :disabled="busy" @click="register(r)">Registrar</button>
                     <button :disabled="busy" @click="adjusting = r">Ajustar…</button>
                     <button :disabled="busy" @click="skip(r)">Omitir</button>
                 </div>
@@ -76,6 +76,7 @@ import { api } from '../../api.js';
 import { formatMoney } from '../../money.js';
 import { FREQUENCY, finance } from '../../store.js';
 import { useGuard } from '../../composables/useGuard.js';
+import { toast } from '../../composables/useToast.js';
 
 const editing = ref(null);
 const adjusting = ref(null);
@@ -95,23 +96,25 @@ watch(adjusting, r => {
 });
 
 // Tras registrar u omitir cambian los saldos, los movimientos y el contador de la barra lateral.
-const run = fn =>
+const run = (fn, done) =>
     guard(async () => {
         busy.value = true;
         try {
             await fn();
             await finance.changed();
+            toast(done);
         } finally {
             busy.value = false;
         }
     });
-const confirm = r => run(() => api.confirmRecurring(r.id));
-const skip = r => run(() => api.skipRecurring(r.id));
+const register = r => run(() => api.confirmRecurring(r.id), `${title(r)}: registrado`);
+const skip = r => run(() => api.skipRecurring(r.id), `${title(r)}: omitido esta vez`);
 const confirmAdjusted = () =>
     adjustGuard(async () => {
         if (!adjust.amount || adjust.amount <= 0) throw new Error('Indica un importe mayor que cero, por ejemplo 25.000 o 1.250,50');
         await api.confirmRecurring(adjusting.value.id, { amount: adjust.amount, date: adjust.date });
         await finance.changed();
+        toast('Movimiento registrado');
         adjusting.value = null;
     });
 </script>

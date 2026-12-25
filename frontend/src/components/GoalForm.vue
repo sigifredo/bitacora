@@ -40,6 +40,8 @@ import MoneyInput from './MoneyInput.vue';
 import { api } from '../api.js';
 import { finance, store } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
+import { ask } from '../composables/useConfirm.js';
+import { toast } from '../composables/useToast.js';
 
 const props = defineProps({ goal: Object });
 const emit = defineEmits(['close', 'saved', 'deleted']);
@@ -62,14 +64,16 @@ const save = () =>
         const body = { ...form, name: form.name.trim(), target_date: form.target_date || null };
         const saved = g ? await api.updateGoal(g.id, body) : await api.createGoal(body);
         await finance.changed(['goals']);
+        toast(g ? 'Meta guardada' : 'Meta creada');
         emit('saved', saved);
     });
 
 const remove = () =>
     guard(async () => {
-        if (!confirm(`¿Eliminar la meta «${g.name}»? Los movimientos marcados con ella se conservan.`)) return;
+        if (!(await ask({ title: 'Eliminar meta', message: `¿Eliminar la meta «${g.name}»? Los movimientos marcados con ella se conservan.` }))) return;
         await api.deleteGoal(g.id);
         await finance.changed(['goals']);
+        toast('Meta eliminada');
         emit('deleted');
     });
 </script>

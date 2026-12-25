@@ -73,7 +73,7 @@
         <section v-else class="onboarding">
             <h3>Empieza con tus finanzas</h3>
             <p class="muted">Crea tu primera cuenta (una cuenta de ahorros, tu efectivo o una tarjeta) y registra movimientos para ver aquí tu patrimonio, el flujo del mes y el presupuesto.</p>
-            <router-link to="/finanzas" class="button-link">Crear una cuenta</router-link>
+            <button class="primary" @click="creatingAccount = true">Crear una cuenta</button>
         </section>
 
         <ChartCard title="Tareas por atender" subtitle="Vencidas y de los próximos 7 días">
@@ -97,10 +97,12 @@
             <p v-else class="muted">No hay proyectos activos. Crea uno con «+» en la barra lateral.</p>
         </ChartCard>
     </div>
+    <AccountForm v-if="creatingAccount" @close="creatingAccount = false" @saved="creatingAccount = false" />
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
+import AccountForm from '../components/AccountForm.vue';
 import ChartCard from '../components/charts/ChartCard.vue';
 import ColumnChart from '../components/charts/ColumnChart.vue';
 import ProgressBar from '../components/ProgressBar.vue';
@@ -120,6 +122,7 @@ const budget = ref(null);
 const payments = useUpcomingPayments();
 const cards = payments.cards; // se piden junto con las cuotas, en una sola petición
 const tasks = ref([]);
+const creatingAccount = ref(false);
 const { error, guard } = useGuard();
 
 const hasAccounts = computed(() => finance.activeAccounts.length > 0);
@@ -176,7 +179,7 @@ const projects = computed(() => store.children(null).filter(p => p.status === 'a
 
 .dash {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
     gap: var(--s-4);
     align-items: start;
 }
@@ -255,29 +258,11 @@ const projects = computed(() => store.children(null).filter(p => p.status === 'a
 }
 .onboarding {
     @include panel(var(--radius-panel));
-    grid-column: span 2;
+    grid-column: 1 / -1;
     padding: var(--s-5);
 
     h3 {
         margin: 0 0 var(--s-2);
-    }
-    .button-link {
-        display: inline-block;
-        padding: 6px 12px;
-        border-radius: var(--radius-control);
-        background: var(--accent);
-        color: var(--on-accent);
-        font-weight: 500;
-
-        &:hover {
-            text-decoration: none;
-        }
-    }
-}
-
-@media (max-width: $breakpoint-drawer) {
-    .onboarding {
-        grid-column: auto;
     }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-    <Modal :title="transaction ? 'Editar movimiento' : 'Nuevo movimiento'" @close="$emit('close')">
+    <Modal ref="modal" :title="transaction ? 'Editar movimiento' : 'Nuevo movimiento'" @close="$emit('close')">
         <form @submit.prevent="save(false)">
             <div class="types" role="radiogroup" aria-label="Tipo de movimiento">
                 <label v-for="(label, key) in TX_TYPE" :key="key" :class="{ on: form.type === key, off: typeLocked(key) }">
@@ -78,6 +78,8 @@ import { api } from '../api.js';
 import { today } from '../dates.js';
 import { TX_TYPE, finance, store } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
+import { ask } from '../composables/useConfirm.js';
+import { toast } from '../composables/useToast.js';
 
 const props = defineProps({ transaction: Object, accountId: { type: Number, default: null }, projectId: { type: Number, default: null } });
 const emit = defineEmits(['close', 'saved', 'deleted']);
@@ -110,6 +112,7 @@ function initial() {
 const form = reactive(initial());
 const { error, guard } = useGuard();
 const busy = ref(false);
+const modal = ref(null);
 
 const isTransfer = computed(() => form.type === 'transfer');
 // Una transferencia no se convierte en gasto o ingreso (ni al revés): el servidor lo rechaza.
@@ -136,9 +139,12 @@ const save = again =>
             const saved = props.transaction ? await api.updateTransaction(props.transaction.id, body()) : await api.createTransaction(body());
             localStorage.setItem(LAST_ACCOUNT, String(form.account_id));
             await finance.changed(['accounts', 'goals']);
+            toast(props.transaction ? 'Movimiento guardado' : 'Movimiento registrado');
             emit('saved', saved);
-            if (again) Object.assign(form, { amount: null, payee: '', note: '' }); // conserva cuenta, fecha y categoría
-            else emit('close');
+            if (again) {
+                Object.assign(form, { amount: null, payee: '', note: '' }); // conserva cuenta, fecha y categoría
+                modal.value.markClean();
+            } else emit('close');
         } finally {
             busy.value = false;
         }
@@ -146,9 +152,11 @@ const save = again =>
 
 const remove = () =>
     guard(async () => {
-        if (!confirm('¿Eliminar este movimiento?' + (props.transaction.type === 'transfer' ? ' También se elimina la otra pata de la transferencia.' : ''))) return;
+        const extra = props.transaction.type === 'transfer' ? ' También se elimina la otra pata de la transferencia.' : '';
+        if (!(await ask({ title: 'Eliminar movimiento', message: `¿Eliminar este movimiento?${extra}` }))) return;
         await api.deleteTransaction(props.transaction.id);
         await finance.changed(['accounts', 'goals']);
+        toast('Movimiento eliminado');
         emit('deleted');
     });
 </script>

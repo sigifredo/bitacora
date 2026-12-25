@@ -64,6 +64,8 @@ import { api } from '../api.js';
 import { today } from '../dates.js';
 import { FREQUENCY, TX_TYPE, finance } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
+import { ask } from '../composables/useConfirm.js';
+import { toast } from '../composables/useToast.js';
 
 const props = defineProps({ recurring: Object });
 const emit = defineEmits(['close', 'saved', 'deleted']);
@@ -98,14 +100,16 @@ const save = () =>
         else body.to_account_id = null;
         const saved = r ? await api.updateRecurring(r.id, body) : await api.createRecurring(body);
         await finance.changed(['recurring']);
+        toast(r ? 'Recurrente guardada' : 'Recurrente creada');
         emit('saved', saved);
     });
 
 const remove = () =>
     guard(async () => {
-        if (!confirm('¿Eliminar esta recurrente? Los movimientos que ya registró se conservan.')) return;
+        if (!(await ask({ title: 'Eliminar recurrente', message: '¿Eliminar esta recurrente? Los movimientos que ya registró se conservan.' }))) return;
         await api.deleteRecurring(r.id);
         await finance.changed(['recurring']);
+        toast('Recurrente eliminada');
         emit('deleted');
     });
 </script>

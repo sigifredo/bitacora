@@ -1,9 +1,9 @@
 <template>
-    <div class="overlay" @mousedown.self="$emit('close')">
-        <div ref="dialog" class="modal" :class="{ wide }" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1" @keydown.tab="trapFocus">
+    <div class="overlay" @mousedown.self="requestClose">
+        <div ref="dialog" class="modal" :class="{ wide }" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1" @keydown.tab="trapFocus" @input="dirty = true" @change="dirty = true">
             <header>
                 <h3 :id="titleId">{{ title }}</h3>
-                <button class="icon" aria-label="Cerrar" @click="$emit('close')">×</button>
+                <button class="icon" aria-label="Cerrar" @click="requestClose">×</button>
             </header>
             <slot />
         </div>
@@ -17,9 +17,21 @@ const open = [];
 
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { ask } from '../composables/useConfirm.js';
 
-defineProps({ title: String, wide: Boolean });
+// `guard`: antes de cerrar por el fondo, Esc o × pide confirmación si se tocó algún campo. Los botones «Cancelar»
+// de cada formulario cierran sin preguntar: ya son una decisión explícita.
+const props = defineProps({ title: String, wide: Boolean, guard: { type: Boolean, default: true } });
 const emit = defineEmits(['close']);
+
+const dirty = ref(false);
+// Para cambios que no pasan por un campo (quitar un elemento de una lista) y para «guardar y añadir otro».
+defineExpose({ markDirty: () => (dirty.value = true), markClean: () => (dirty.value = false) });
+
+async function requestClose() {
+    if (props.guard && dirty.value && !(await ask({ title: '¿Descartar los cambios?', message: 'Lo que escribiste se perderá.', action: 'Descartar', cancelLabel: 'Seguir editando' }))) return;
+    emit('close');
+}
 
 const titleId = useId();
 const dialog = ref(null);
@@ -31,7 +43,7 @@ const focusable = () => [...dialog.value.querySelectorAll(FOCUSABLE)].filter(el 
 
 // Esc cierra aunque el foco esté fuera del modal (en el overlay no hay foco que reciba el evento).
 function onEscape(e) {
-    if (e.key === 'Escape' && open[open.length - 1] === token) emit('close');
+    if (e.key === 'Escape' && open[open.length - 1] === token) requestClose();
 }
 
 // Tab y Shift+Tab cíclicos dentro del modal.
@@ -54,8 +66,9 @@ onMounted(async () => {
     open.push(token);
     document.addEventListener('keydown', onEscape);
     await nextTick();
-    // Primero un campo del formulario; si no hay, el primer control (el botón de cerrar) o el propio diálogo.
-    (dialog.value.querySelector('[autofocus], input:not([type=hidden]), select, textarea') ?? focusable()[1] ?? dialog.value).focus();
+    // Primero el control marcado con `autofocus`; si no hay, el primer campo, el primer control tras el botón de
+    // cerrar o el propio diálogo. Van por separado: un solo selector devolvería el primero en el documento.
+    (dialog.value.querySelector('[autofocus]') ?? dialog.value.querySelector('input:not([type=hidden]), select, textarea') ?? focusable()[1] ?? dialog.value).focus();
 });
 
 onBeforeUnmount(() => {

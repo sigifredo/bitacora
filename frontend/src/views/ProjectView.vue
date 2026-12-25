@@ -67,6 +67,8 @@ import { api } from '../api.js';
 import { formatMoney } from '../money.js';
 import { STATUS, finance, store } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
+import { choose } from '../composables/useConfirm.js';
+import { toast } from '../composables/useToast.js';
 import BoardView from '../components/BoardView.vue';
 import TableView from '../components/TableView.vue';
 import ProjectFinance from '../components/ProjectFinance.vue';
@@ -193,16 +195,28 @@ const moveTask = (task, phaseId, index) =>
 const removeProject = () =>
     guard(async () => {
         const n = store.projects.filter(p => store.path(p.id).some(a => a.id === pid.value)).length;
-        if (!confirm(`¿Eliminar «${project.value.name}»${n > 1 ? ` y sus ${n - 1} subproyectos` : ''}, con todas sus tareas?`)) return;
-        // Los movimientos propios atribuidos al proyecto (con subproyectos) se conservan sin proyecto o se eliminan, a elección.
+        // Los movimientos propios atribuidos al proyecto (con subproyectos) se conservan sin proyecto o se eliminan, a
+        // elección. Se pregunta todo en un solo diálogo: cancelar no borra nada.
         const { count } = await api.projectCosts(pid.value);
-        const withFinance =
-            count > 0 &&
-            confirm(`Tienes ${count} movimiento${count > 1 ? 's' : ''} de finanzas atribuido${count > 1 ? 's' : ''} a este proyecto.\n\nAceptar: eliminarlos también (cambia los saldos de tus cuentas).\nCancelar: conservarlos sin proyecto.`);
+        const what = `¿Eliminar «${project.value.name}»${n > 1 ? ` y sus ${n - 1} subproyectos` : ''}, con todas sus tareas? No se puede deshacer.`;
+        const money = `\n\nTienes ${count} movimiento${count > 1 ? 's' : ''} de finanzas atribuido${count > 1 ? 's' : ''}. Si los conservas quedan sin proyecto; si los eliminas, cambian los saldos de tus cuentas.`;
+        const choice = await choose({
+            title: 'Eliminar proyecto',
+            message: what + (count > 0 ? money : ''),
+            actions: count > 0
+                ? [
+                      { value: 'keep', label: 'Eliminar y conservar movimientos', kind: 'danger' },
+                      { value: 'all', label: 'Eliminar todo', kind: 'danger solid' },
+                  ]
+                : [{ value: 'keep', label: 'Eliminar', kind: 'danger solid' }],
+        });
+        if (!choice) return;
+        const withFinance = choice === 'all';
         const parentId = project.value.parent_id; // tras refrescar, el proyecto ya no está en el store
         await api.deleteProject(pid.value, withFinance);
         if (count > 0) finance.changed(['accounts', 'goals']);
         await store.refresh();
+        toast('Proyecto eliminado');
         router.push(parentId ? `/projects/${parentId}` : '/');
     });
 

@@ -3,6 +3,7 @@
         <h1>Usuarios</h1>
         <div class="actions"><button class="primary" @click="open()">+ Usuario</button></div>
     </header>
+    <p v-if="listError" class="error">{{ listError }}</p>
     <table class="grid">
         <thead>
             <tr>
@@ -55,10 +56,13 @@ import { reactive, ref } from 'vue';
 import Modal from '../components/Modal.vue';
 import { api } from '../api.js';
 import { ROLE, auth } from '../store.js';
+import { ask } from '../composables/useConfirm.js';
+import { toast } from '../composables/useToast.js';
 
 const editing = ref(null); // null | {} (nuevo) | usuario existente
 const form = reactive({ username: '', name: '', email: '', role: 'member', is_active: true, password: '' });
 const error = ref('');
+const listError = ref('');
 
 function open(user = {}) {
     Object.assign(form, { username: '', name: '', email: '', role: 'member', password: '' }, user, { password: '' });
@@ -71,6 +75,7 @@ async function save() {
     error.value = '';
     try {
         editing.value.id ? await api.updateUser(editing.value.id, form) : await api.createUser(form);
+        toast(editing.value.id ? 'Usuario guardado' : 'Usuario creado');
         editing.value = null;
         await auth.refreshUsers();
     } catch (e) {
@@ -79,12 +84,14 @@ async function save() {
 }
 
 async function remove(u) {
-    if (!confirm(`¿Eliminar a ${u.username}? Sus tareas quedarán sin responsable.`)) return;
+    if (!(await ask({ title: 'Eliminar usuario', message: `¿Eliminar a ${u.username}? Sus tareas quedarán sin responsable.` }))) return;
+    listError.value = '';
     try {
         await api.deleteUser(u.id);
         await auth.refreshUsers();
+        toast('Usuario eliminado');
     } catch (e) {
-        alert(e.message);
+        listError.value = e.message;
     }
 }
 </script>

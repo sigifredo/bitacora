@@ -64,6 +64,8 @@ import { api } from '../api.js';
 import { today } from '../dates.js';
 import { ACCOUNT_TYPE, finance } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
+import { ask } from '../composables/useConfirm.js';
+import { toast } from '../composables/useToast.js';
 
 const props = defineProps({ account: Object });
 const emit = defineEmits(['close', 'saved', 'deleted']);
@@ -97,14 +99,16 @@ const save = () =>
         for (const k of ['statement_day', 'payment_day', 'rate_ea', 'term_months']) body[k] = blank(body[k]);
         const saved = a ? await api.updateFinanceAccount(a.id, body) : await api.createFinanceAccount(body);
         await finance.changed();
+        toast(a ? 'Cuenta guardada' : 'Cuenta creada');
         emit('saved', saved);
     });
 
 const remove = () =>
     guard(async () => {
-        if (!confirm(`¿Eliminar la cuenta «${a.name}» y todos sus movimientos? Esta acción no se puede deshacer.`)) return;
+        if (!(await ask({ title: 'Eliminar cuenta', message: `¿Eliminar la cuenta «${a.name}» y todos sus movimientos? Esta acción no se puede deshacer.` }))) return;
         await api.deleteFinanceAccount(a.id);
         await finance.changed();
+        toast('Cuenta eliminada');
         emit('deleted');
     });
 </script>
