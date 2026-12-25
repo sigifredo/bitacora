@@ -1,6 +1,6 @@
 <template>
     <header class="page-head">
-        <h1>Inicio</h1>
+        <h1>Hoy</h1>
         <div class="actions">
             <button :disabled="!finance.activeAccounts.length" @click="finance.compose()">+ Movimiento</button>
         </div>
@@ -84,7 +84,7 @@
                 </li>
             </ul>
             <p v-else class="muted">No tienes tareas vencidas ni con fecha en los próximos 7 días.</p>
-            <router-link to="/pendientes" class="more">Ver tareas pendientes</router-link>
+            <router-link to="/tareas" class="more">Ver tareas</router-link>
         </ChartCard>
 
         <ChartCard title="Proyectos activos" subtitle="Progreso de las tareas, con subproyectos">
@@ -110,7 +110,7 @@ import Sparkline from '../components/charts/Sparkline.vue';
 import { api } from '../api.js';
 import { addDays, currentMonth, isOverdue as overdue, monthLabel, monthShort, relativeDay as whenText, shiftMonth, today } from '../dates.js';
 import { formatMoney } from '../money.js';
-import { finance, store } from '../store.js';
+import { finance, store, taskForm } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
 import { useUpcomingPayments } from '../composables/useUpcomingPayments.js';
 
@@ -146,7 +146,7 @@ async function load() {
     if (failed) throw failed.reason;
 }
 onMounted(() => guard(load));
-watch(() => finance.version, () => guard(load));
+watch([() => finance.version, () => taskForm.version], () => guard(load));
 
 const flowSeries = [
     { name: 'Ingresos', color: 'var(--chart-income)' },

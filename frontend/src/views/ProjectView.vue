@@ -65,7 +65,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api.js';
 import { formatMoney } from '../money.js';
-import { STATUS, finance, store } from '../store.js';
+import { STATUS, finance, store, taskForm } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
 import { choose } from '../composables/useConfirm.js';
 import { toast } from '../composables/useToast.js';
@@ -233,7 +233,7 @@ const childCreated = p =>
         router.push(`/projects/${p.id}`);
     });
 
-watch([includeChildren, view], () => guard(loadTasks));
+watch([includeChildren, view, () => taskForm.version], () => guard(loadTasks));
 onMounted(load);
 // No es esencial para la vista: si falla, simplemente no se muestra la línea de finanzas.
 watch([pid, () => finance.version], () => api.projectCosts(pid.value).then(r => (costs.value = r)).catch(() => {}), { immediate: true });

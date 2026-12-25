@@ -2,6 +2,12 @@
     <Modal ref="modal" :title="task ? 'Editar tarea' : 'Nueva tarea'" @close="$emit('close')">
         <form @submit.prevent="save">
             <label>Título<input v-model="form.title" required maxlength="250" autofocus /></label>
+            <label v-if="choosingProject"
+                >Proyecto
+                <select v-model="target" required>
+                    <option v-for="p in projectChoices" :key="p.id" :value="p.id">{{ store.path(p.id).map(x => x.name).join(' / ') }}</option>
+                </select>
+            </label>
             <label>Descripción<textarea v-model="form.description" rows="5" /></label>
             <fieldset class="checklist">
                 <legend>
@@ -21,7 +27,7 @@
                 <label
                     >Fase
                     <select v-model="form.phase_id">
-                        <option v-for="f in phases" :key="f.id" :value="f.id">{{ f.name }}</option>
+                        <option v-for="f in phaseList" :key="f.id" :value="f.id">{{ f.name }}</option>
                     </select>
                 </label>
                 <label
@@ -53,16 +59,28 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import Modal from './Modal.vue';
 import { api } from '../api.js';
-import { PRIORITY, auth } from '../store.js';
+import { PRIORITY, auth, store } from '../store.js';
 import { useGuard } from '../composables/useGuard.js';
 import { ask } from '../composables/useConfirm.js';
 import { toast } from '../composables/useToast.js';
 
+// Sin `phases` es el formulario global: elige el proyecto (`projectId` es solo la sugerencia) y carga sus fases.
 const props = defineProps({ task: Object, phases: Array, projectId: Number, phaseId: Number });
 const emit = defineEmits(['close', 'saved', 'deleted']);
+
+const LAST_PROJECT = 'bitacora.tasks.project';
+const choosingProject = !props.task && !props.phases;
+const projectChoices = computed(() => store.projects.filter(p => !['completed', 'archived'].includes(p.status) || p.id === props.projectId));
+const pickProject = () => {
+    const wanted = [props.projectId, Number(localStorage.getItem(LAST_PROJECT))];
+    return wanted.find(id => projectChoices.value.some(p => p.id === id)) ?? projectChoices.value[0]?.id ?? null;
+};
+const target = ref(choosingProject ? pickProject() : props.projectId);
+const loadedPhases = ref([]);
+const phaseList = computed(() => props.phases ?? loadedPhases.value);
 
 const initialForm = () => ({
     title: props.task?.title ?? '',
@@ -71,12 +89,29 @@ const initialForm = () => ({
     priority: props.task?.priority ?? 'normal',
     assignee_id: props.task ? props.task.assignee_id : auth.user.id, // al crear, el responsable es quien la crea
     due_date: props.task?.due_date ?? '',
-    phase_id: props.task?.phase_id ?? props.phaseId ?? props.phases[0]?.id,
+    phase_id: props.task?.phase_id ?? props.phaseId ?? props.phases?.[0]?.id,
 });
 const form = reactive(initialForm());
 // Si el padre entrega otra tarea con el modal abierto, el formulario pasa a mostrarla.
 watch(() => props.task, () => Object.assign(form, initialForm()));
 const { error, guard } = useGuard();
+
+// Cada proyecto tiene sus propias fases: al cambiarlo se cargan las suyas y la tarea va a la primera.
+watch(
+    target,
+    id => {
+        if (!choosingProject || id === null) return;
+        loadedPhases.value = [];
+        form.phase_id = undefined;
+        guard(async () => {
+            const list = await api.phases(id);
+            if (id !== target.value) return;
+            loadedPhases.value = list;
+            form.phase_id = list[0]?.id;
+        });
+    },
+    { immediate: true }
+);
 const newItem = ref('');
 const modal = ref(null);
 
@@ -95,7 +130,8 @@ function removeItem(i) {
 const save = () =>
     guard(async () => {
         addItem();
-        const saved = props.task ? await api.updateTask(props.task.id, form) : await api.createTask(props.projectId, form);
+        const saved = props.task ? await api.updateTask(props.task.id, form) : await api.createTask(target.value, form);
+        if (choosingProject) localStorage.setItem(LAST_PROJECT, String(target.value));
         toast(props.task ? 'Tarea guardada' : 'Tarea creada');
         emit('saved', saved);
     });

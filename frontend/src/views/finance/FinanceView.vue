@@ -1,6 +1,6 @@
 <template>
     <header class="page-head">
-        <h1>Finanzas</h1>
+        <h1>Cuentas</h1>
         <div class="actions">
             <button @click="editing = {}">+ Cuenta</button>
             <button class="primary" :disabled="!finance.activeAccounts.length" @click="finance.compose()">+ Movimiento</button>

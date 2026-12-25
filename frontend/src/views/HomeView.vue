@@ -1,5 +1,5 @@
 <template>
-    <h1>Tareas pendientes</h1>
+    <h1>Tareas</h1>
     <p v-if="error" class="error">{{ error }}</p>
     <section v-if="payments.items.value.length" class="payments">
         <h2>Pagos por registrar</h2>
@@ -69,7 +69,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { PRIORITY, STATUS, auth, finance, store } from '../store.js';
+import { PRIORITY, STATUS, auth, finance, store, taskForm } from '../store.js';
 import { api } from '../api.js';
 import { isOverdue as overdue, relativeDay, today } from '../dates.js';
 import { formatMoney } from '../money.js';
@@ -116,6 +116,7 @@ async function load() {
     }
 }
 onMounted(() => guard(load));
+watch(() => taskForm.version, () => guard(load));
 
 // Recurrentes y cuotas de préstamos vencidos o de la semana, junto a las tareas (solo si el usuario usa finanzas).
 const payments = useUpcomingPayments();

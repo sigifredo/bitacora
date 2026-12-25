@@ -2,6 +2,7 @@
     <header class="page-head">
         <h1>Presupuesto</h1>
         <div class="actions">
+            <router-link to="/finanzas/categorias" class="manage">Categorías</router-link>
             <button :disabled="busy" title="Copia los límites del mes anterior a las categorías que aún no tienen uno" @click="copyPrevious">Copiar del mes anterior</button>
         </div>
     </header>
@@ -134,6 +135,10 @@ const copyPrevious = () =>
 <style scoped lang="scss">
 @use '../../styles/tokens' as *;
 
+.manage {
+    align-self: center;
+    margin-right: var(--s-2);
+}
 .months {
     display: flex;
     align-items: center;

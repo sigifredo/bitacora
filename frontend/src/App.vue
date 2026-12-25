@@ -3,6 +3,8 @@
         <header class="topbar">
             <button class="icon" :aria-expanded="menuOpen" aria-controls="sidebar" aria-label="Abrir menú" @click="menuOpen = !menuOpen">☰</button>
             <router-link to="/" class="brand"><BrandMark :size="24" />Bitácora</router-link>
+            <span class="spacer" />
+            <ActionMenu label="+ Nuevo" button-class="primary" align="end" :items="newItems" />
         </header>
         <div v-if="menuOpen" class="sidebar-backdrop" @click="menuOpen = false" />
         <aside id="sidebar" class="sidebar" :class="{ open: menuOpen }">
@@ -10,26 +12,14 @@
                 <BrandMark :size="28" />
                 Bitácora <small class="version">v{{ version }}</small></router-link
             >
-            <router-link to="/" exact-active-class="active" class="nav-link">Inicio</router-link>
-            <router-link to="/pendientes" exact-active-class="active" class="nav-pending">Tareas pendientes</router-link>
-            <div class="sidebar-head">
-                <span>Finanzas</span>
-                <button class="icon" aria-label="Nuevo movimiento" title="Nuevo movimiento" :disabled="!finance.activeAccounts.length" @click="((finance.compose()), (menuOpen = false))">+</button>
-            </div>
-            <router-link to="/finanzas" exact-active-class="active" class="nav-link">Resumen</router-link>
-            <router-link to="/finanzas/movimientos" active-class="active" class="nav-link">Movimientos</router-link>
-            <router-link to="/finanzas/presupuesto" active-class="active" class="nav-link">Presupuesto</router-link>
-            <router-link to="/finanzas/reportes" active-class="active" class="nav-link">Reportes</router-link>
-            <router-link to="/finanzas/metas" active-class="active" class="nav-link">Metas</router-link>
-            <router-link to="/finanzas/recurrentes" active-class="active" class="nav-link">
-                Recurrentes <span v-if="finance.dueRecurring.length" class="due-count" :title="`${finance.dueRecurring.length} por registrar`">{{ finance.dueRecurring.length }}</span>
-            </router-link>
-            <router-link to="/finanzas/categorias" active-class="active" class="nav-link">Categorías</router-link>
-            <router-link v-for="a in finance.activeAccounts" :key="a.id" :to="`/finanzas/cuentas/${a.id}`" active-class="active" class="nav-link account-link">
-                <span class="account-name">{{ a.name }}</span>
-                <span class="amount" :class="{ neg: a.value < 0 }">{{ formatMoney(a.value) }}</span>
-            </router-link>
-            <div class="nav-gap" />
+            <ActionMenu class="new" label="+ Nuevo" button-class="primary" :items="newItems" />
+            <nav>
+                <router-link to="/" exact-active-class="active" class="nav-link">Hoy</router-link>
+                <router-link to="/tareas" active-class="active" class="nav-link">Tareas</router-link>
+                <router-link to="/finanzas" active-class="active" class="nav-link">
+                    Finanzas <span v-if="finance.dueRecurring.length" class="due-count" :title="`${finance.dueRecurring.length} recurrentes por registrar`">{{ finance.dueRecurring.length }}</span>
+                </router-link>
+            </nav>
             <div class="sidebar-head">
                 <span>Proyectos</span>
                 <button class="icon" aria-label="Nuevo proyecto" title="Nuevo proyecto" @click="((creating = true), (menuOpen = false))">+</button>
@@ -47,9 +37,11 @@
                 </div>
             </footer>
         </aside>
-        <main class="main"><router-view :key="$route.fullPath.split('?')[0]" /></main>
+        <!-- Las secciones de finanzas comparten su disposición (pestañas): no se remonta al cambiar entre ellas. -->
+        <main class="main"><router-view :key="$route.path.startsWith('/finanzas') ? 'finanzas' : $route.path" /></main>
         <ProjectForm v-if="creating" @close="creating = false" @saved="created" />
         <PasswordForm v-if="changingPassword" @close="changingPassword = false" />
+        <TaskModal v-if="taskForm.composer" :project-id="taskForm.composer.projectId" @close="taskForm.composer = null" @saved="taskCreated" />
         <TransactionModal v-if="finance.composer" :account-id="finance.composer.accountId" :project-id="finance.composer.projectId" @close="finance.composer = null" />
         <ConfirmDialog />
         <ToastHost />
@@ -58,10 +50,11 @@
 </template>
 
 <script setup>
-import { ref, watch, watchEffect } from 'vue';
+import { computed, ref, watch, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { auth, finance, store } from './store.js';
-import { formatMoney } from './money.js';
+import { auth, finance, store, taskForm } from './store.js';
+import ActionMenu from './components/ActionMenu.vue';
+import TaskModal from './components/TaskModal.vue';
 import BrandMark from './components/BrandMark.vue';
 import ProjectTree from './components/ProjectTree.vue';
 import ProjectForm from './components/ProjectForm.vue';
@@ -76,6 +69,27 @@ const menuOpen = ref(false); // solo se ve en pantallas estrechas (la barra late
 const creating = ref(false);
 const changingPassword = ref(false);
 const version = __APP_VERSION__;
+
+// Alta rápida desde cualquier pantalla; sugiere el proyecto o la cuenta que se está viendo.
+const newItems = computed(() => {
+    const projectId = route.path.startsWith('/projects/') ? Number(route.params.id) : null;
+    const accountId = route.path.startsWith('/finanzas/cuentas/') ? Number(route.params.id) : null;
+    const start = fn => () => {
+        menuOpen.value = false;
+        fn();
+    };
+    return [
+        { label: 'Movimiento', action: start(() => finance.compose(accountId, projectId)), disabled: !finance.activeAccounts.length, why: 'Crea primero una cuenta en Finanzas' },
+        { label: 'Tarea', action: start(() => taskForm.compose(projectId)), disabled: !store.projects.length, why: 'Crea primero un proyecto' },
+        { label: 'Proyecto', action: start(() => (creating.value = true)) },
+    ];
+});
+
+async function taskCreated() {
+    taskForm.composer = null;
+    await store.refresh().catch(() => {});
+    taskForm.version++;
+}
 
 // Tras el login el título de la pestaña incluye la versión.
 watchEffect(() => {
@@ -154,29 +168,21 @@ async function logout() {
     }
 }
 
-// Fila activa: relleno neutro y peso 600, sin color de acento en el texto.
-.nav-pending {
-    display: block;
-    padding: 5px 8px;
-    margin-bottom: 14px;
-    border-radius: var(--radius-row);
-    color: var(--text);
-    font-weight: 600;
-
-    &:hover {
-        background: color-mix(in srgb, var(--line) 55%, transparent);
-        text-decoration: none;
-    }
-    &.active {
-        background: var(--line);
-    }
+.new {
+    margin-bottom: 12px;
 }
 
+nav {
+    margin-bottom: 16px;
+}
+
+// Fila activa: relleno neutro y peso 600, sin color de acento en el texto.
 .nav-link {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 8px;
-    padding: 4px 8px;
+    padding: 5px 8px;
     border-radius: var(--radius-row);
     color: var(--text);
 
@@ -188,37 +194,6 @@ async function logout() {
         background: var(--line);
         font-weight: 600;
     }
-    &.account-link {
-        font-size: 13px;
-        padding-left: 16px;
-
-        .account-name {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .amount {
-            flex: none;
-            font-family: var(--font-mono);
-            font-size: 12px;
-        }
-    }
-}
-
-.due-count {
-    min-width: 18px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 18px;
-    text-align: center;
-}
-
-.nav-gap {
-    margin-bottom: 14px;
 }
 
 .sidebar-head {

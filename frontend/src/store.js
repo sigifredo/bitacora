@@ -93,6 +93,15 @@ export const finance = reactive({
     },
 });
 
+/** Formulario global de tarea nueva; `version` sube con cada tarea creada así, para que las vistas abiertas se recarguen. */
+export const taskForm = reactive({
+    composer: null, // null cerrado; { projectId } abierto, con el proyecto sugerido si lo hay
+    version: 0,
+    compose(projectId = null) {
+        this.composer = { projectId };
+    },
+});
+
 export const auth = reactive({
     user: null,
     ready: false,
@@ -118,6 +127,7 @@ export const auth = reactive({
         this.user = null;
         store.projects = [];
         finance.clear();
+        taskForm.composer = null;
     },
     async loadData() {
         [store.projects, this.users] = await Promise.all([api.projects(), api.users(), finance.refresh()]);

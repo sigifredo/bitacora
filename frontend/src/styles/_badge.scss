@@ -37,3 +37,17 @@
         color: var(--muted);
     }
 }
+
+// Contador de pendientes junto a un enlace (recurrentes por registrar).
+.due-count {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+}
